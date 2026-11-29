@@ -6,8 +6,9 @@
  *   segundos. La alerta dura `RING_MS` o hasta que se descarta o se abre la puerta.
  * - **Humo** en la cocina: mientras el detector lo detecte (la primera alerta de la lista). Al descartarla no
  *   vuelve a salir hasta que el detector se despeje y vuelva a detectar humo.
- * - **Fuga de agua** en la base del limpiasuelos Dreame: mientras el sensor esté mojado. Al descartarla
- *   no vuelve a salir hasta que el sensor se seque y se moje otra vez.
+ * - **Fuga de agua** en la base del limpiasuelos Dreame y en el lavadero (descalcificador y lavadora):
+ *   mientras el sensor esté mojado. Al descartarla no vuelve a salir hasta que el sensor se seque y se
+ *   moje otra vez.
  */
 import type { HomeAssistant } from "../types";
 import { st } from "./ha";
@@ -24,6 +25,11 @@ export const VACUUM_LEAK = {
   sensor: "binary_sensor.sensor_agua_dreame_water_leak",
   vacuum: "vacuum.x60_pro_master",
   room: "salon",
+};
+
+export const LAUNDRY_LEAK = {
+  sensor: "binary_sensor.sensor_agua_lavadero_water_leak",
+  room: "lavadero",
 };
 
 /** Detector de humo de la cocina: mientras detecte humo (silenciar = interruptor de la sirena del propio detector). */
@@ -44,6 +50,8 @@ export interface PriorityAlert {
   key: string;
   /** Momento en que empezó (ms) */
   since: number;
+  /** Sensor que la dispara (alertas de fuga: hay más de uno) */
+  sensor?: string;
 }
 
 const STORE = "fv2-dismissed-alerts";
@@ -100,12 +108,15 @@ export class PriorityWatcher {
     if (this.ring && now - this.ring.at < RING_MS && !this.dismissed.has(this.ring.key))
       out.push({ kind: "doorbell", key: this.ring.key, since: this.ring.at });
 
-    // Fuga en el robot
-    const leak = st(hass, VACUUM_LEAK.sensor);
-    if (leak?.state === "on") {
-      const key = `leak:${leak.last_changed}`;
+    // Fugas: robot (limpiasuelos) y lavadero
+    for (const sensor of [VACUUM_LEAK.sensor, LAUNDRY_LEAK.sensor]) {
+      const leak = st(hass, sensor);
+      if (leak?.state !== "on") continue;
+      // El del robot conserva su clave de siempre para no reaparecer tras actualizar
+      const key =
+        sensor === VACUUM_LEAK.sensor ? `leak:${leak.last_changed}` : `leak:${sensor}:${leak.last_changed}`;
       if (!this.dismissed.has(key))
-        out.push({ kind: "leak", key, since: Date.parse(leak.last_changed) || now });
+        out.push({ kind: "leak", key, since: Date.parse(leak.last_changed) || now, sensor });
     }
     return out;
   }

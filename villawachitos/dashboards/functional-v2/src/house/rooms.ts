@@ -290,6 +290,7 @@ export const ROOMS_DEF: RoomDef[] = [
         power: "sensor.interruptor_ventilacion_forzada_power_a",
       },
     ],
+    leaks: ["binary_sensor.sensor_agua_lavadero_water_leak"],
   },
   {
     id: "oficina_1",
@@ -453,7 +454,16 @@ export const ROOMS_DEF: RoomDef[] = [
       "light.bano_1_bano_1_luz_espejo_bano_1",
     ),
     covers: [],
+    temperature: "sensor.sensor_t_h_m_i_bano_1_temperature",
+    humidity: "sensor.sensor_t_h_m_i_bano_1_humidity",
+    climateFirst: true,
     devices: [
+      {
+        type: "presence",
+        name: "Movimiento y luz",
+        occupancy: "binary_sensor.sensor_t_h_m_i_bano_1_presence",
+        illuminance: "sensor.sensor_t_h_m_i_bano_1_illuminance",
+      },
       {
         type: "towel",
         name: "Toallero",

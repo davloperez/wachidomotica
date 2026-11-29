@@ -104,6 +104,8 @@ const SPOTS: Record<string, [number, number, number]> = {
   "cover.cortina_pequena_salon": [-0.07, 1.2, 3.4],
   // Fugas, puerta principal y alarma
   "binary_sensor.sensor_agua_dreame_water_leak": [0.6, 0.3, -1.25],
+  // Lavadero: en el suelo, junto al descalcificador y la lavadora
+  "binary_sensor.sensor_agua_lavadero_water_leak": [-6.9, 0.1, -1.5],
   "binary_sensor.sensor_humo_smoke": [-5.2, 2.4, 2.2],
   "binary_sensor.sensor_puerta_principal_contact": [-4.8, 1.3, -4.04],
   "alarm_control_panel.alarma_vivienda": [-4.1, 1.5, -2.6],

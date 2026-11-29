@@ -280,13 +280,20 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
   climate("sensor_t_h_oficina_1", "23.1", "47");
   climate("sensor_t_h_oficina_2", "21.6", "51");
   climate("sensor_t_h_m_i_bano_2", "22.8", "49");
+  climate("sensor_t_h_m_i_bano_1", "24.5", "47");
+  set("sensor.sensor_t_h_m_i_bano_1_illuminance", "12", {
+    unit_of_measurement: "lx",
+    device_class: "illuminance",
+  });
   set("sensor.sensor_t_h_m_i_bano_2_illuminance", "168", {
     unit_of_measurement: "lx",
     device_class: "illuminance",
   });
   set("binary_sensor.sensor_t_h_m_i_bano_2_presence", "off", { device_class: "occupancy" }, ago(300));
+  set("binary_sensor.sensor_t_h_m_i_bano_1_presence", "off", { device_class: "occupancy" }, ago(300));
   for (const id of [
     "binary_sensor.sensor_agua_dreame_water_leak",
+    "binary_sensor.sensor_agua_lavadero_water_leak",
     "binary_sensor.0xa4c1380e560ce904_water_leak",
     "binary_sensor.0xa4c138c3d63ea15c_water_leak",
   ])
@@ -357,6 +364,11 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
   });
   window.addEventListener("fv2-dev-leak", () => {
     const id = "binary_sensor.sensor_agua_dreame_water_leak";
+    set(id, states[id]?.state === "on" ? "off" : "on", { device_class: "moisture" });
+    emit();
+  });
+  window.addEventListener("fv2-dev-leak-laundry", () => {
+    const id = "binary_sensor.sensor_agua_lavadero_water_leak";
     set(id, states[id]?.state === "on" ? "off" : "on", { device_class: "moisture" });
     emit();
   });

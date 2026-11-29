@@ -12,7 +12,7 @@ import type { HomeAssistant } from "../types";
 import { EXTRA_LEAKS, FRIDGE, ROOMS_DEF, ENERGY, ROOM_BY_ID, type DeviceDef } from "../house/rooms";
 import { isOn, isUnavailable, num, st } from "./ha";
 import { weatherAlerts, weatherSensorIds } from "./weather";
-import { DOORBELL, SMOKE, VACUUM_LEAK } from "./priority";
+import { DOORBELL, LAUNDRY_LEAK, SMOKE, VACUUM_LEAK } from "./priority";
 
 export type Level = "bad" | "warn" | "info";
 
@@ -422,6 +422,26 @@ export const ALERT_RULES: AlertRule[] = [
               title: "Fuga de agua en el limpiasuelos",
               room: VACUUM_LEAK.room,
               since: since(c, VACUUM_LEAK.sensor),
+            },
+          ]
+        : [],
+  },
+  {
+    id: "laundry-leak",
+    group: "A pantalla completa",
+    levels: ["bad"],
+    title: "Fuga de agua en el lavadero",
+    when: "El sensor del lavadero (descalcificador y lavadora) está mojado: tarjeta a pantalla completa hasta descartarla",
+    fullscreen: true,
+    entities: () => [LAUNDRY_LEAK.sensor],
+    check: (c) =>
+      isOn(c.hass, LAUNDRY_LEAK.sensor)
+        ? [
+            {
+              level: "bad",
+              title: "Fuga de agua en el lavadero",
+              room: LAUNDRY_LEAK.room,
+              since: since(c, LAUNDRY_LEAK.sensor),
             },
           ]
         : [],
