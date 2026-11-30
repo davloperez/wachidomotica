@@ -185,6 +185,9 @@ export const ROOMS_DEF: RoomDef[] = [
       { entity: "cover.cortina_grande_salon", name: "Cortina grande", curtain: true },
       { entity: "cover.cortina_pequena_salon", name: "Cortina pequeña", curtain: true },
     ],
+    temperature: "sensor.sensor_t_h_salon_temperature",
+    humidity: "sensor.sensor_t_h_salon_humidity",
+    climateFirst: true,
     devices: [
       { type: "tv", entity: TV.entity, name: 'TV 85"' },
       {
@@ -241,6 +244,8 @@ export const ROOMS_DEF: RoomDef[] = [
       },
     ],
     smoke: ["binary_sensor.sensor_humo_smoke"],
+    // Bajo el fregadero, junto al aparato de ósmosis
+    leaks: ["binary_sensor.sensor_agua_osmosis_water_leak"],
   },
   {
     id: "entrada",
@@ -386,6 +391,9 @@ export const ROOMS_DEF: RoomDef[] = [
       { entity: "light.dormitorio_3_persiana_dormitorio_3_luz_mesita_2", name: "Mesita 2" },
     ],
     covers: [{ entity: "cover.persiana_dormitorio_3_persiana", name: "Persiana" }],
+    temperature: "sensor.sensor_t_h_dormitorio_3_temperature",
+    humidity: "sensor.sensor_t_h_dormitorio_3_humidity",
+    climateFirst: true,
     devices: [],
   },
   {
@@ -411,6 +419,9 @@ export const ROOMS_DEF: RoomDef[] = [
       { entity: "light.luz_wifi_mesita_noche_dorm_2", name: "Mesita" },
     ],
     covers: [{ entity: "cover.persiana_dormitorio_2_persiana", name: "Persiana" }],
+    temperature: "sensor.sensor_t_h_dormitorio_2_temperature",
+    humidity: "sensor.sensor_t_h_dormitorio_2_humidity",
+    climateFirst: true,
     devices: [],
   },
   {
@@ -431,6 +442,9 @@ export const ROOMS_DEF: RoomDef[] = [
       { entity: "light.luz_cajones", name: "Cajones" },
     ],
     covers: [{ entity: "cover.persiana_dormitorio_1_persiana", name: "Persiana" }],
+    temperature: "sensor.sensor_t_h_dormitorio_1_temperature",
+    humidity: "sensor.sensor_t_h_dormitorio_1_humidity",
+    climateFirst: true,
     devices: [
       {
         type: "presence",

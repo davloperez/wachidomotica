@@ -65,7 +65,7 @@ and the panel's own **lux sensor** (drives the "auto" theme):
   to HA dark mode if there never was one. The manual "Tema" button (light/dark, saved per browser) overrides it.
   The Shelly sensors mostly read daylight (≈0–5 lx at night even with lights on). Dev: `?mock` dev-bar **Luz**.
 - All wall panels are Shelly Wall Display X2i: occupancy + lux only, **no temperature/humidity** sensor (the home
-  "Clima" card shows the A/C and outdoor weather instead). Rooms with their own T&H Zigbee sensor (Oficina 1/2, Baño 1/2)
+  "Clima" card shows the A/C and outdoor weather instead). Rooms with their own T&H Zigbee sensor (Oficina 1/2, Baño 1/2, Dormitorio 1/2/3, Salón)
   set `temperature`/`humidity` in `rooms.ts` plus `climateFirst: true`: the room view then puts the big "Ambiente"
   card first. The panels themselves are **not shown in the UI** (no
   device in `house/rooms.ts`, no plan marker): their lux sensor is only used, via `PANELS`, for that panel's theme.
@@ -97,11 +97,11 @@ no `backdrop-filter`/`filter`), animate only `transform`/`opacity` (never `box-s
 | `src/lib/alerts.ts` | **Catálogo de avisos** (`ALERT_RULES`): cada aviso posible es una regla (grupo, niveles, «cuándo salta», entidades que vigila, `check`). `computeAlerts` (panel _Avisos_) y `alertCatalog` (hoja «Todos los avisos») salen de ahí |
 | `src/widgets/alerts-sheet.ts` | `fv2-alerts-sheet`: hoja con todo el catálogo, activos arriba y el resto agrupado. Se abre con `open-alerts` desde el botón del panel _Avisos_ (`home-view.ts`) |
 | `src/lib/meals.ts`, `src/widgets/meals-sheet.ts` | Menú de comidas de Mealie: `fetchMealplan` / `fetchRecipe` (servicios `mealie.*` con `call_service` + `return_response` por `callWS`), tarjeta _Menú_ en `home-view.ts` (`menu()`) y hoja `fv2-meals-sheet` (calendario semanal + receta), que abre el evento `open-meals`. Necesita `mealie` (entry_id) en la config de la tarjeta; las imágenes (`mealImage`) salen de Mealie en el puerto 9000 del add-on (`mealie_url` opcional, solo con HA por http); el mock devuelve un menú de ejemplo |
-| `src/lib/priority.ts`, `src/widgets/priority-alert.ts` | Full-screen priority alerts (Fermax doorbell, kitchen smoke detector, Dreame leak, laundry-room leak) |
+| `src/lib/priority.ts`, `src/widgets/priority-alert.ts` | Full-screen priority alerts (Fermax doorbell, kitchen smoke detector, Dreame leak, laundry-room leak, kitchen osmosis leak) |
 | `src/styles/tokens.ts` | Opaque tokens, plan colors (`--p-*`) and the `.anim-*` keyframes for active devices |
 | `marker_positions` (card config) | Per-marker `[x, z]` metre overrides (key = `LayerItem.key`, `gates`, `room:<id>`). Authored with the desktop-only "Editar" mode in `functional-dashboard.ts` (drag, then "Exportar JSON" → paste into `dashboard.config.json`); wall panels only read the config |
 
-Mock preview (`?mock`) has dev-bar buttons to fire the doorbell, the smoke detector and the two leaks (robot, laundry room).
+Mock preview (`?mock`) has dev-bar buttons to fire the doorbell, the smoke detector and the three leaks (robot, laundry room, osmosis).
 
 ## Avisos: mantener el catálogo al día
 
@@ -116,7 +116,7 @@ catálogo (`ALERT_RULES` en `src/lib/alerts.ts`) debe reflejar siempre lo que ha
 - **Dispositivo nuevo o quitado en `house/rooms.ts`**: las reglas por tipo (`leaks`, `doors`, `gates`, `dishwasher`,
   `washer`, `litter`) lo recogen solas. Si es un tipo de dispositivo **nuevo** que debe avisar (p. ej. una batería baja de otro aparato; el detector de humo ya tiene la suya, `smoke` en `RoomDef` + `SMOKE` en `priority.ts`), hace falta una regla nueva. Si cambia un `entity_id`, comprobar que la
   regla que lo usa (`FRIDGE`, `ENERGY`, `DOORBELL`, `VACUUM_LEAK`…) sigue apuntando a él.
-- Las reglas `fullscreen: true` reflejan las alertas de `priority.ts` (timbre, humo y fugas del limpiasuelos y del lavadero): mantenerlas
+- Las reglas `fullscreen: true` reflejan las alertas de `priority.ts` (timbre, humo y fugas del limpiasuelos, del lavadero y de la ósmosis): mantenerlas
   sincronizadas con ese archivo.
 - El orden de `ALERT_RULES` fija el orden de los avisos del mismo nivel en el panel _Avisos_.
 - Tras cualquier cambio de avisos: `npm run typecheck && npm run lint`, probar la hoja con `?mock` y actualizar el

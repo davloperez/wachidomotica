@@ -169,6 +169,9 @@ Ocupan toda la pantalla (fondo opaco) por encima de cualquier vista hasta que se
 - **Fuga de agua en el lavadero** (`binary_sensor.sensor_agua_lavadero_water_leak`, junto al descalcificador y la
   lavadora): mientras el sensor esté mojado. Botones **Ver en el plano** (lleva al lavadero) y **Descartar**.
   Descartada, no vuelve hasta que el sensor se seque y se moje otra vez.
+- **Fuga de agua bajo el fregadero** (`binary_sensor.sensor_agua_osmosis_water_leak`, junto al aparato de ósmosis):
+  mientras el sensor esté mojado. Botones **Ver en el plano** (lleva a la cocina) y **Descartar**. Descartada, no
+  vuelve hasta que el sensor se seque y se moje otra vez.
 
 Las alertas descartadas se recuerdan en el navegador de cada pantalla. Para desactivarlas en una pantalla concreta:
 `"priority_alerts": false` en la configuración de la tarjeta.
@@ -184,8 +187,8 @@ Multimedia. Todas las vistas de estancia llevan la hora arriba a la derecha, jun
 Estancias y dispositivos: [`src/house/rooms.ts`](src/house/rooms.ts); capas: [`src/house/layers.ts`](src/house/layers.ts)
 (un dispositivo nuevo se añade ahí).
 
-**Ambiente en primer lugar**: en **Oficina 1, Oficina 2, Baño 1 y Baño 2** la tarjeta de temperatura y humedad (sensores
-`sensor.sensor_t_h_oficina_1_*`, `sensor.sensor_t_h_oficina_2_*` y `sensor.sensor_t_h_m_i_bano_1_*` y `sensor.sensor_t_h_m_i_bano_2_*`) sale la primera
+**Ambiente en primer lugar**: en **Oficina 1, Oficina 2, Baño 1, Baño 2, Dormitorio 1, 2 y 3 y Salón** la tarjeta de temperatura y humedad (sensores
+`sensor.sensor_t_h_oficina_1_*`, `sensor.sensor_t_h_oficina_2_*`, `sensor.sensor_t_h_m_i_bano_1_*`, `sensor.sensor_t_h_m_i_bano_2_*`, `sensor.sensor_t_h_dormitorio_1_*` a `_3_*` y `sensor.sensor_t_h_salon_*`) sale la primera
 de la estancia y con cifras grandes, para leerla de lejos en la Shelly de cada una (`climateFirst` en `rooms.ts`). El
 Baño 1 y el Baño 2 además muestran su movimiento y su luz ambiente (tarjeta _Movimiento y luz_).
 
@@ -282,7 +285,7 @@ encima, a un gesto de scroll hacia arriba. En «Casa General» y en pantallas an
 | **Functional v2: deploy a Home Assistant** | Build → SSH → recurso `?v=<hash>` → todos los dashboards de `deploy.json`                    |
 | Functional v2: typecheck y lint            | Comprobaciones                                                                               |
 
-Con `?mock`, la barra de desarrollo tiene los botones **Timbre**, **Fuga robot** y **Fuga lavadero** para probar las alertas (y **Luz**
+Con `?mock`, la barra de desarrollo tiene los botones **Timbre**, **Fuga robot**, **Fuga lavadero** y **Fuga ósmosis** para probar las alertas (y **Luz**
 para el tema según el sensor de luz); las
 persianas simuladas tardan unos segundos en moverse (para ver su animación) y el portero se vuelve a cerrar solo.
 

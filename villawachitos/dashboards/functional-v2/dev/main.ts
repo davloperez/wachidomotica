@@ -49,5 +49,8 @@ document
   .getElementById("leak-laundry")!
   .addEventListener("click", () => window.dispatchEvent(new Event("fv2-dev-leak-laundry")));
 document
+  .getElementById("leak-osmosis")!
+  .addEventListener("click", () => window.dispatchEvent(new Event("fv2-dev-leak-osmosis")));
+document
   .getElementById("lux")!
   .addEventListener("click", () => window.dispatchEvent(new Event("fv2-dev-lux")));

@@ -14,7 +14,7 @@ import {
 import type { HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
 import { call, icon, st } from "../lib/ha";
-import { DOORBELL, LAUNDRY_LEAK, SMOKE, VACUUM_LEAK, type PriorityAlert } from "../lib/priority";
+import { DOORBELL, LEAK_PLACES, SMOKE, VACUUM_LEAK, type PriorityAlert } from "../lib/priority";
 
 const hhmm = (t: number) => new Date(t).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 
@@ -141,21 +141,18 @@ export class PriorityAlerts extends LitElement {
   }
 
   private leak(a: PriorityAlert) {
-    const laundry = a.sensor === LAUNDRY_LEAK.sensor;
+    const where = LEAK_PLACES[a.sensor ?? VACUUM_LEAK.sensor] ?? LEAK_PLACES[VACUUM_LEAK.sensor];
     const vac = st(this.hass, VACUUM_LEAK.vacuum);
-    const busy = !laundry && vac && ["cleaning", "returning"].includes(vac.state);
+    // Solo la fuga del robot ofrece pausarlo
+    const busy =
+      (a.sensor ?? VACUUM_LEAK.sensor) === VACUUM_LEAK.sensor &&
+      vac &&
+      ["cleaning", "returning"].includes(vac.state);
     return html`<section class="card leak">
       <span class="halo"><span class="big anim-bob">${icon(mdiWaterAlert)}</span></span>
       <div class="txt">
         <h2>Fuga de agua</h2>
-        <p>
-          ${
-            laundry
-              ? "Sensor del lavadero (descalcificador y lavadora)"
-              : "Sensor de la base del limpiasuelos (salón)"
-          }
-          · desde las ${hhmm(a.since)}
-        </p>
+        <p>${where.place} · desde las ${hhmm(a.since)}</p>
       </div>
       <div class="actions">
         ${
@@ -168,10 +165,7 @@ export class PriorityAlerts extends LitElement {
               </button>`
             : nothing
         }
-        <button
-          class="btn big primary"
-          @click=${() => this.go(a, laundry ? LAUNDRY_LEAK.room : VACUUM_LEAK.room)}
-        >
+        <button class="btn big primary" @click=${() => this.go(a, where.room)}>
           ${icon(mdiMapMarkerOutline)} Ver en el plano
         </button>
         <button class="btn big" @click=${() => this.dismiss(a)}>${icon(mdiClose)} Descartar</button>

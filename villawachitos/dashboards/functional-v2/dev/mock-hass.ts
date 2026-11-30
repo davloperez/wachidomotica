@@ -277,6 +277,10 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
     set(`sensor.${id}_temperature`, t, { unit_of_measurement: "°C", device_class: "temperature" });
     set(`sensor.${id}_humidity`, h, { unit_of_measurement: "%", device_class: "humidity" });
   };
+  climate("sensor_t_h_salon", "25.6", "46");
+  climate("sensor_t_h_dormitorio_1", "24.9", "48");
+  climate("sensor_t_h_dormitorio_2", "23.8", "50");
+  climate("sensor_t_h_dormitorio_3", "23.2", "52");
   climate("sensor_t_h_oficina_1", "23.1", "47");
   climate("sensor_t_h_oficina_2", "21.6", "51");
   climate("sensor_t_h_m_i_bano_2", "22.8", "49");
@@ -294,6 +298,7 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
   for (const id of [
     "binary_sensor.sensor_agua_dreame_water_leak",
     "binary_sensor.sensor_agua_lavadero_water_leak",
+    "binary_sensor.sensor_agua_osmosis_water_leak",
     "binary_sensor.0xa4c1380e560ce904_water_leak",
     "binary_sensor.0xa4c138c3d63ea15c_water_leak",
   ])
@@ -369,6 +374,11 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
   });
   window.addEventListener("fv2-dev-leak-laundry", () => {
     const id = "binary_sensor.sensor_agua_lavadero_water_leak";
+    set(id, states[id]?.state === "on" ? "off" : "on", { device_class: "moisture" });
+    emit();
+  });
+  window.addEventListener("fv2-dev-leak-osmosis", () => {
+    const id = "binary_sensor.sensor_agua_osmosis_water_leak";
     set(id, states[id]?.state === "on" ? "off" : "on", { device_class: "moisture" });
     emit();
   });

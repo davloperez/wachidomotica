@@ -6,7 +6,7 @@
  *   segundos. La alerta dura `RING_MS` o hasta que se descarta o se abre la puerta.
  * - **Humo** en la cocina: mientras el detector lo detecte (la primera alerta de la lista). Al descartarla no
  *   vuelve a salir hasta que el detector se despeje y vuelva a detectar humo.
- * - **Fuga de agua** en la base del limpiasuelos Dreame y en el lavadero (descalcificador y lavadora):
+ * - **Fuga de agua** en la base del limpiasuelos Dreame en el lavadero (descalcificador y lavadora) y bajo el fregadero de la cocina (ósmosis):
  *   mientras el sensor esté mojado. Al descartarla no vuelve a salir hasta que el sensor se seque y se
  *   moje otra vez.
  */
@@ -30,6 +30,24 @@ export const VACUUM_LEAK = {
 export const LAUNDRY_LEAK = {
   sensor: "binary_sensor.sensor_agua_lavadero_water_leak",
   room: "lavadero",
+};
+
+export const OSMOSIS_LEAK = {
+  sensor: "binary_sensor.sensor_agua_osmosis_water_leak",
+  room: "cocina",
+};
+
+/** Dónde está cada sensor de fuga con alerta a pantalla completa (texto de la tarjeta y estancia a la que lleva). */
+export const LEAK_PLACES: Record<string, { place: string; room: string }> = {
+  [VACUUM_LEAK.sensor]: { place: "Sensor de la base del limpiasuelos (salón)", room: VACUUM_LEAK.room },
+  [LAUNDRY_LEAK.sensor]: {
+    place: "Sensor del lavadero (descalcificador y lavadora)",
+    room: LAUNDRY_LEAK.room,
+  },
+  [OSMOSIS_LEAK.sensor]: {
+    place: "Sensor bajo el fregadero de la cocina (ósmosis)",
+    room: OSMOSIS_LEAK.room,
+  },
 };
 
 /** Detector de humo de la cocina: mientras detecte humo (silenciar = interruptor de la sirena del propio detector). */
@@ -108,8 +126,8 @@ export class PriorityWatcher {
     if (this.ring && now - this.ring.at < RING_MS && !this.dismissed.has(this.ring.key))
       out.push({ kind: "doorbell", key: this.ring.key, since: this.ring.at });
 
-    // Fugas: robot (limpiasuelos) y lavadero
-    for (const sensor of [VACUUM_LEAK.sensor, LAUNDRY_LEAK.sensor]) {
+    // Fugas: robot (limpiasuelos), lavadero y ósmosis
+    for (const sensor of Object.keys(LEAK_PLACES)) {
       const leak = st(hass, sensor);
       if (leak?.state !== "on") continue;
       // El del robot conserva su clave de siempre para no reaparecer tras actualizar
