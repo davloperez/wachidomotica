@@ -13,6 +13,8 @@ import {
   mdiCloudOutline,
   mdiDeskLamp,
   mdiLightRecessed,
+  mdiMirrorRectangle,
+  mdiSpotlightBeam,
   mdiTuneVariant,
 } from "@mdi/js";
 import type { HomeAssistant } from "../types";
@@ -29,6 +31,9 @@ const ICON_OVERRIDE: [RegExp, string][] = [
   [/fregadero/, mdiLedStripVariant],
   [/luz_isla/, mdiLightRecessed], // luz de cocinar, empotrada
   [/lampara_pro_mi|desk_lamp/, mdiDeskLamp], // flexos modernos, sin tulipa
+  [/hornacina/, mdiLedStripVariant], // tiras led dentro de las hornacinas de los baños
+  [/luz_espejo/, mdiMirrorRectangle],
+  [/luz_techo_barra_cocina/, mdiSpotlightBeam], // foco de superficie apuntando hacia abajo
 ];
 
 export function lightIcon(entity: string): string {
