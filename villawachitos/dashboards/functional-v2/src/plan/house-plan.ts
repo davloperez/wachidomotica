@@ -279,6 +279,8 @@ export const LAMPS: Lamp[] = [
   /* Cocina */
   { entity: "light.cocina_esp_cocina_luz_techo_cocina", kind: "ceiling", pos: [-5.2, 2.55, 0.4] },
   { entity: "light.cocina_esp_cocina_luz_isla_cocina", kind: "pendant", pos: [-4.21, 1.9, 1.77] },
+  // Luz de techo (zigbee) sobre la barra
+  { entity: "light.luz_techo_barra_cocina", kind: "ceiling", pos: [-3.7, 2.55, 1.77] },
   {
     entity: "light.led_barra_isla",
     kind: "strip",

@@ -207,6 +207,7 @@ export const ROOMS_DEF: RoomDef[] = [
     lights: [
       { entity: "light.cocina_esp_cocina_luz_techo_cocina", name: "Luz Techo" },
       { entity: "light.cocina_esp_cocina_luz_isla_cocina", name: "Luz de cocinar" },
+      { entity: "light.luz_techo_barra_cocina", name: "Techo barra" },
       { entity: "light.led_barra_isla", name: "LED barra" },
       { entity: "light.luz_fregadero_cocina", name: "Fregadero" },
     ],
