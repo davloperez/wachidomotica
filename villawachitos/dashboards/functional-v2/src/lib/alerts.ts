@@ -12,7 +12,15 @@ import type { HomeAssistant } from "../types";
 import { EXTRA_LEAKS, FRIDGE, ROOMS_DEF, ENERGY, ROOM_BY_ID, type DeviceDef } from "../house/rooms";
 import { isOn, isUnavailable, num, st } from "./ha";
 import { weatherAlerts, weatherSensorIds } from "./weather";
-import { DOORBELL, LAUNDRY_LEAK, OSMOSIS_LEAK, SMOKE, VACUUM_LEAK } from "./priority";
+import {
+  DOORBELL,
+  LAUNDRY_LEAK,
+  LEAK_ALERT_HELPER,
+  LEAK_PLACES,
+  OSMOSIS_LEAK,
+  SMOKE,
+  VACUUM_LEAK,
+} from "./priority";
 
 export type Level = "bad" | "warn" | "info";
 
@@ -138,6 +146,25 @@ export const ALERT_RULES: AlertRule[] = [
           room,
           since: since(c, id),
         })),
+  },
+  {
+    id: "leak-latched",
+    group: "Agua",
+    levels: ["bad"],
+    title: "Alerta de fuga activa",
+    when: "La alerta de fuga (LEDs parpadeando en rojo) sigue activa con los sensores ya secos: se desactiva sola a los 30 s o con el botón del aviso de Telegram",
+    entities: () => [LEAK_ALERT_HELPER],
+    check: (c) =>
+      isOn(c.hass, LEAK_ALERT_HELPER) && !Object.keys(LEAK_PLACES).some((id) => isOn(c.hass, id))
+        ? [
+            {
+              level: "bad",
+              title: "Alerta de fuga activa",
+              detail: "Sensores secos; se desactiva en unos segundos",
+              since: since(c, LEAK_ALERT_HELPER),
+            },
+          ]
+        : [],
   },
   // ── Puertas ─────────────────────────────────────────────────────────────
   {

@@ -295,6 +295,7 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
   });
   set("binary_sensor.sensor_t_h_m_i_bano_2_presence", "off", { device_class: "occupancy" }, ago(300));
   set("binary_sensor.sensor_t_h_m_i_bano_1_presence", "off", { device_class: "occupancy" }, ago(300));
+  set("input_boolean.alerta_fuga_agua", "off", { friendly_name: "Alerta fuga agua" });
   for (const id of [
     "binary_sensor.sensor_agua_dreame_water_leak",
     "binary_sensor.sensor_agua_lavadero_water_leak",
@@ -370,16 +371,22 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
   window.addEventListener("fv2-dev-leak", () => {
     const id = "binary_sensor.sensor_agua_dreame_water_leak";
     set(id, states[id]?.state === "on" ? "off" : "on", { device_class: "moisture" });
+    // Como la automatización de HA: la alerta queda activa aunque el sensor se seque
+    if (states[id]?.state === "on") set("input_boolean.alerta_fuga_agua", "on");
     emit();
   });
   window.addEventListener("fv2-dev-leak-laundry", () => {
     const id = "binary_sensor.sensor_agua_lavadero_water_leak";
     set(id, states[id]?.state === "on" ? "off" : "on", { device_class: "moisture" });
+    // Como la automatización de HA: la alerta queda activa aunque el sensor se seque
+    if (states[id]?.state === "on") set("input_boolean.alerta_fuga_agua", "on");
     emit();
   });
   window.addEventListener("fv2-dev-leak-osmosis", () => {
     const id = "binary_sensor.sensor_agua_osmosis_water_leak";
     set(id, states[id]?.state === "on" ? "off" : "on", { device_class: "moisture" });
+    // Como la automatización de HA: la alerta queda activa aunque el sensor se seque
+    if (states[id]?.state === "on") set("input_boolean.alerta_fuga_agua", "on");
     emit();
   });
   window.addEventListener("fv2-dev-smoke", () => {

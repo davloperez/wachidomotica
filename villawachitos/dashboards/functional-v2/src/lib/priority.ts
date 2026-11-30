@@ -37,6 +37,13 @@ export const OSMOSIS_LEAK = {
   room: "cocina",
 };
 
+/**
+ * Ayudante de Home Assistant que mantiene la alerta de fuga: lo activa la automatización al mojarse cualquier
+ * sensor y sigue activo (LEDs WLED parpadeando) hasta 30 s después de que todos los sensores estén secos,
+ * o hasta que se desactiva con el botón del aviso de Telegram o a mano.
+ */
+export const LEAK_ALERT_HELPER = "input_boolean.alerta_fuga_agua";
+
 /** Dónde está cada sensor de fuga con alerta a pantalla completa (texto de la tarjeta y estancia a la que lleva). */
 export const LEAK_PLACES: Record<string, { place: string; room: string }> = {
   [VACUUM_LEAK.sensor]: { place: "Sensor de la base del limpiasuelos (salón)", room: VACUUM_LEAK.room },

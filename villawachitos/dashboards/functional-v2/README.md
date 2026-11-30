@@ -173,6 +173,12 @@ Ocupan toda la pantalla (fondo opaco) por encima de cualquier vista hasta que se
   mientras el sensor esté mojado. Botones **Ver en el plano** (lleva a la cocina) y **Descartar**. Descartada, no
   vuelve hasta que el sensor se seque y se moje otra vez.
 
+La alerta de fuga de Home Assistant (`input_boolean.alerta_fuga_agua`, la que hace parpadear en rojo los cortineros
+WLED y avisa por Telegram) se activa al mojarse cualquiera de los tres sensores y **se desactiva sola 30 s después de
+que todos estén secos**, y los LEDs vuelven a su estado anterior. Antes, o si se quiere cortarla ya, el aviso de
+Telegram lleva el botón **Desactivar alerta**. Durante esos segundos con los sensores secos, el panel de **Avisos**
+muestra «Alerta de fuga activa».
+
 Las alertas descartadas se recuerdan en el navegador de cada pantalla. Para desactivarlas en una pantalla concreta:
 `"priority_alerts": false` en la configuración de la tarjeta.
 
