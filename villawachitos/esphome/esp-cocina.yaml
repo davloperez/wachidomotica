@@ -20,12 +20,6 @@ wifi:
 
 switch:
   - platform: gpio
-    pin: GPIO19
-    id: relay_light_techo_barra_cocina
-    restore_mode: ALWAYS_OFF
-    inverted: True
-    name: "Luz Techo Barra Cocina"
-  - platform: gpio
     pin: GPIO21
     id: relay_light_isla_cocina
     restore_mode: ALWAYS_OFF
@@ -70,6 +64,38 @@ script:
                   button: button_2
                   gesture: dimming_down
             - script.execute: dimming_down_loop_boton_2
+
+  - id: dimming_up_loop_boton_6
+    mode: restart
+    then:
+      - delay: 200ms
+      - if:
+          condition:
+            binary_sensor.is_on: boton_6_jung_cocina
+          then:
+            - homeassistant.event:
+                event: esphome.jung_dimming_up
+                data:
+                  device: cocina
+                  button: button_6
+                  gesture: dimming_up
+            - script.execute: dimming_up_loop_boton_6
+
+  - id: dimming_down_loop_boton_6
+    mode: restart
+    then:
+      - delay: 200ms
+      - if:
+          condition:
+            binary_sensor.is_on: boton_6_jung_cocina
+          then:
+            - homeassistant.event:
+                event: esphome.jung_dimming_down
+                data:
+                  device: cocina
+                  button: button_6
+                  gesture: dimming_down
+            - script.execute: dimming_down_loop_boton_6
 
   - id: dimming_up_loop_boton_8
     mode: restart
@@ -189,12 +215,41 @@ binary_sensor:
     filters:
       - delayed_on: 20ms
       - delayed_off: 20ms
+    on_multi_click:
+      - timing:
+          - ON for 50ms to 350ms
+          - OFF for 50ms to 350ms
+          - ON for 50ms to 350ms
+          - OFF for at least 350ms
+        then:
+          - homeassistant.event:
+              event: esphome.jung_double_click
+              data:
+                device: cocina
+                button: button_6
+                gesture: double_click
+      - timing:
+          - ON for 50ms to 350ms
+          - OFF for at least 350ms
+        then:
+          - homeassistant.event:
+              event: esphome.jung_single_click
+              data:
+                device: cocina
+                button: button_6
+                gesture: single_click
+      - timing:
+          - ON for 50ms to 350ms
+          - OFF for 50ms to 350ms
+          - ON for at least 800ms
+        then:
+          - script.stop: dimming_up_loop_boton_6
+          - script.execute: dimming_down_loop_boton_6
     on_press:
-      then:
-        - switch.turn_on: relay_light_techo_barra_cocina
+      - script.execute: dimming_up_loop_boton_6
     on_release:
-      then:
-        - switch.turn_off: relay_light_techo_barra_cocina
+      - script.stop: dimming_up_loop_boton_6
+      - script.stop: dimming_down_loop_boton_6
   - platform: gpio
     pin:
       number: GPIO13
