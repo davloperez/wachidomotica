@@ -13,6 +13,8 @@ esphome:
 packages:
   base: !include persiana-base.yaml
   dormitorio_base: !include persiana-dormitorio-base.yaml
+  # Botón 4 (mesita wifi): se configura desde botones.yaml
+  botones: !include generado/botones-esp-persiana-dormitorio-2.yaml
 
 wifi:
   ssid: !secret wifi_ssid

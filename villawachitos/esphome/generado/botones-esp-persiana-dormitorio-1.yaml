@@ -1,0 +1,202 @@
+# GENERADO por generar_botones.py a partir de botones.yaml. NO EDITAR A MANO.
+# Dispositivo: esp-persiana-dormitorio-1.yaml
+
+globals:
+  - id: boton_4_jung_dormitorio_1_clics
+    type: int
+    initial_value: '0'
+  - id: boton_4_jung_dormitorio_1_manteniendo
+    type: bool
+    initial_value: 'false'
+  - id: boton_4_jung_dormitorio_1_dir
+    type: int
+    initial_value: '1'
+  - id: boton_4_jung_dormitorio_1_objetivo
+    type: int
+    initial_value: '50'
+  - id: boton_4_jung_dormitorio_1_siguiente
+    type: int
+    initial_value: '-1'
+  - id: boton_4_jung_dormitorio_1_ultima_regulacion
+    type: uint32_t
+    initial_value: '0'
+  - id: boton_4_jung_dormitorio_1_hay_ultima
+    type: bool
+    initial_value: 'false'
+
+sensor:
+  - platform: homeassistant
+    id: light_luz_mesita_noche_dorm_1_brillo
+    entity_id: light.luz_mesita_noche_dorm_1
+    attribute: brightness
+    internal: true
+
+binary_sensor:
+  # Botón 4 → light.luz_mesita_noche_dorm_1
+  - platform: gpio
+    pin:
+      number: GPIO25
+      mode:
+        input: true
+        pulldown: true
+    id: boton_4_jung_dormitorio_1
+    name: "Botón 4 Jung Dormitorio 1"
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
+    on_press:
+      - script.stop: boton_4_jung_dormitorio_1_hueco
+      - script.execute: boton_4_jung_dormitorio_1_mantener
+    on_release:
+      - script.stop: boton_4_jung_dormitorio_1_mantener
+      - if:
+          condition:
+            lambda: 'return id(boton_4_jung_dormitorio_1_manteniendo);'
+          then:
+            - globals.set:
+                id: boton_4_jung_dormitorio_1_manteniendo
+                value: 'false'
+            - if:
+                condition:
+                  script.is_running: boton_4_jung_dormitorio_1_regular
+                then:
+                  - lambda: |-
+                      id(boton_4_jung_dormitorio_1_ultima_regulacion) = millis();
+                      id(boton_4_jung_dormitorio_1_hay_ultima) = true;
+                  - script.stop: boton_4_jung_dormitorio_1_regular
+          else:
+            - lambda: 'id(boton_4_jung_dormitorio_1_clics) += 1;'
+            - script.execute: boton_4_jung_dormitorio_1_hueco
+
+  - platform: homeassistant
+    id: light_luz_mesita_noche_dorm_1_encendida
+    entity_id: light.luz_mesita_noche_dorm_1
+    internal: true
+
+script:
+  # Pulsación larga: pasado 450 ms con el botón aún pulsado, empieza a regular.
+  - id: boton_4_jung_dormitorio_1_mantener
+    mode: restart
+    then:
+      - delay: 450ms
+      - if:
+          condition:
+            binary_sensor.is_on: boton_4_jung_dormitorio_1
+          then:
+            - globals.set:
+                id: boton_4_jung_dormitorio_1_manteniendo
+                value: 'true'
+            - globals.set:
+                id: boton_4_jung_dormitorio_1_clics
+                value: '0'
+            - if:
+                condition:
+                  switch.is_off: relay_light_mesita_dormitorio_1
+                then:
+                  - switch.turn_on: relay_light_mesita_dormitorio_1
+                else:
+                  - script.execute: boton_4_jung_dormitorio_1_empezar_regulacion
+  # Tras soltar un clic, espera 400 ms por si llega otro; luego decide el gesto por nº de clics.
+  - id: boton_4_jung_dormitorio_1_hueco
+    mode: restart
+    then:
+      - delay: 400ms
+      - if:
+          condition:
+            lambda: 'return id(boton_4_jung_dormitorio_1_clics) == 1;'
+          then:
+            - globals.set:
+                id: boton_4_jung_dormitorio_1_hay_ultima
+                value: 'false'
+            - if:
+                condition:
+                  switch.is_off: relay_light_mesita_dormitorio_1
+                then:
+                  - switch.turn_on: relay_light_mesita_dormitorio_1
+                else:
+                  - homeassistant.event:
+                      event: esphome.jung_single_click
+                      data:
+                        device: dormitorio_1
+                        button: button_4
+                        gesture: single_click
+                        light: light.luz_mesita_noche_dorm_1
+      - if:
+          condition:
+            lambda: 'return id(boton_4_jung_dormitorio_1_clics) == 2;'
+          then:
+            - globals.set:
+                id: boton_4_jung_dormitorio_1_hay_ultima
+                value: 'false'
+            - homeassistant.event:
+                event: esphome.jung_double_click
+                data:
+                  device: dormitorio_1
+                  button: button_4
+                  gesture: double_click
+                  light: light.luz_mesita_noche_dorm_1
+      - if:
+          condition:
+            lambda: 'return id(boton_4_jung_dormitorio_1_clics) == 5;'
+          then:
+            - switch.toggle: relay_light_mesita_dormitorio_1
+      - globals.set:
+          id: boton_4_jung_dormitorio_1_clics
+          value: '0'
+
+  # Elige la dirección de la regulación:
+  #   luz apagada → enciende al 1 % y sube
+  #   menos de 5000 ms desde la última regulación → invierte la dirección
+  #   si no → sube si está por debajo del 50 %, baja si está por encima
+  - id: boton_4_jung_dormitorio_1_empezar_regulacion
+    mode: restart
+    then:
+      - lambda: |-
+          const uint32_t ahora = millis();
+          const bool encendida = id(light_luz_mesita_noche_dorm_1_encendida).has_state() && id(light_luz_mesita_noche_dorm_1_encendida).state;
+          const float brillo = id(light_luz_mesita_noche_dorm_1_brillo).state;
+          if (!encendida) {
+            id(boton_4_jung_dormitorio_1_dir) = 1;
+            id(boton_4_jung_dormitorio_1_objetivo) = 0;  // el primer paso enciende al 1 %
+          } else if (id(boton_4_jung_dormitorio_1_hay_ultima) && (ahora - id(boton_4_jung_dormitorio_1_ultima_regulacion)) < 5000) {
+            // Se sigue desde el último objetivo enviado (más fiable que el estado de HA)
+            id(boton_4_jung_dormitorio_1_dir) = -id(boton_4_jung_dormitorio_1_dir);
+          } else {
+            const int pct = std::isnan(brillo) ? 50 : (int) roundf(brillo * 100.0f / 255.0f);
+            id(boton_4_jung_dormitorio_1_objetivo) = std::max(1, std::min(100, pct));
+            id(boton_4_jung_dormitorio_1_dir) = id(boton_4_jung_dormitorio_1_objetivo) < 50 ? 1 : -1;
+          }
+      - script.execute: boton_4_jung_dormitorio_1_regular
+
+  # Envía brillos absolutos cada 200 ms mientras se mantiene pulsado. Pasos de ~25 %
+  # (finos abajo, rápidos arriba). Nunca baja del 1 %: regulando, la luz no se apaga.
+  - id: boton_4_jung_dormitorio_1_regular
+    mode: restart
+    then:
+      - while:
+          condition:
+            binary_sensor.is_on: boton_4_jung_dormitorio_1
+          then:
+            - lambda: |-
+                const int t = id(boton_4_jung_dormitorio_1_objetivo);
+                int n = -1;  // -1 = ya en el límite, no se envía nada
+                if (id(boton_4_jung_dormitorio_1_dir) > 0) {
+                  if (t < 100) n = std::min(100, std::max(t + 1, (int) roundf(t * 1.25f)));
+                } else {
+                  if (t > 1) n = std::max(1, std::min(t - 1, (int) roundf(t / 1.25f)));
+                }
+                id(boton_4_jung_dormitorio_1_siguiente) = n;
+            - if:
+                condition:
+                  lambda: 'return id(boton_4_jung_dormitorio_1_siguiente) > 0;'
+                then:
+                  - lambda: 'id(boton_4_jung_dormitorio_1_objetivo) = id(boton_4_jung_dormitorio_1_siguiente);'
+                  - homeassistant.event:
+                      event: esphome.jung_dim
+                      data:
+                        device: dormitorio_1
+                        button: button_4
+                        gesture: dim
+                        light: light.luz_mesita_noche_dorm_1
+                        brightness_pct: !lambda 'return std::to_string(id(boton_4_jung_dormitorio_1_objetivo));'
+            - delay: 200ms

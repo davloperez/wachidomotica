@@ -1,0 +1,35 @@
+# Botones Jung → luces regulables. FUENTE DE LA VERDAD.
+#
+# Cada botón de esta lista se genera con la lógica de regulación común (ver README.md):
+#   clic: encender/apagar · doble clic: modo alternativo · mantener: regular brillo
+# El ESP envía a HA los eventos esphome.jung_single_click / jung_double_click / jung_dim
+# con `light: <entidad>` en los datos, y las automatizaciones de HA se disparan por esa luz.
+# Así, para cambiar qué luz maneja un botón basta con editar este fichero y reflashear.
+#
+# Tras editarlo: `venv/bin/python generar_botones.py` (las tareas de VSCode y run_all.sh
+# lo ejecutan solas antes de compilar). Genera generado/botones-<dispositivo>.yaml.
+#
+# Formato:
+#   <fichero del dispositivo sin .yaml>:
+#     nombre: <nombre para ids y entidades>   # "Cocina" → boton_2_jung_cocina, "Botón 2 Jung Cocina"
+#     botones:
+#       <nº>: { pin: <GPIO>, luz: <light.*>, rele: <id del relé que alimenta la luz> (opcional) }
+#
+# Con `rele`: si el relé está apagado, clic o mantener encienden el relé; 5 clics lo conmutan.
+
+esp-cocina:
+  nombre: Cocina
+  botones:
+    2: { pin: GPIO32, luz: light.luz_fregadero_cocina }
+    6: { pin: GPIO15, luz: light.luz_techo_barra_cocina }
+    8: { pin: GPIO13, luz: light.led_barra_isla }
+
+esp-persiana-dormitorio-1:
+  nombre: Dormitorio 1
+  botones:
+    4: { pin: GPIO25, luz: light.luz_mesita_noche_dorm_1, rele: relay_light_mesita_dormitorio_1 }
+
+esp-persiana-dormitorio-2:
+  nombre: Dormitorio 2
+  botones:
+    4: { pin: GPIO13, luz: light.luz_wifi_mesita_noche_dorm_2, rele: relay_light_mesita }

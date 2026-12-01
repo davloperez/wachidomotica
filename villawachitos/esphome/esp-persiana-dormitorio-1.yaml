@@ -12,6 +12,8 @@ esphome:
 
 packages:
   base: !include persiana-base.yaml
+  # Botón 4 (mesita wifi): se configura desde botones.yaml
+  botones: !include generado/botones-esp-persiana-dormitorio-1.yaml
 
 wifi:
   ssid: !secret wifi_ssid
@@ -44,39 +46,6 @@ switch:
     restore_mode: ALWAYS_OFF
     inverted: True
     name: "Luz Techo Vestidor"
-
-script:
-  - id: dimming_up_loop_dormitorio_1
-    mode: restart
-    then:
-      - delay: 200ms
-      - if:
-          condition:
-            binary_sensor.is_on: boton_4_jung_dormitorio_1
-          then:
-            - homeassistant.event:
-                event: esphome.jung_dimming_up
-                data:
-                  device: dormitorio_1
-                  button: button_4
-                  gesture: dimming_up
-            - script.execute: dimming_up_loop_dormitorio_1
-
-  - id: dimming_down_loop_dormitorio_1
-    mode: restart
-    then:
-      - delay: 200ms
-      - if:
-          condition:
-            binary_sensor.is_on: boton_4_jung_dormitorio_1
-          then:
-            - homeassistant.event:
-                event: esphome.jung_dimming_down
-                data:
-                  device: dormitorio_1
-                  button: button_4
-                  gesture: dimming_down
-            - script.execute: dimming_down_loop_dormitorio_1
 
 binary_sensor:
   - platform: gpio
@@ -154,69 +123,6 @@ binary_sensor:
           - OFF for at least 50ms
         then:
           - script.execute: set_button_down_30
-
-  - platform: gpio
-    pin:
-      number: GPIO25
-      mode:
-        input: true
-        pulldown: true
-    id: boton_4_jung_dormitorio_1
-    name: "Botón 4 Jung Dormitorio 1"
-    on_multi_click:
-      - timing:
-          - ON for 50ms to 350ms
-          - OFF for 50ms to 350ms
-          - ON for 50ms to 350ms
-          - OFF for 50ms to 350ms
-          - ON for 50ms to 350ms
-          - OFF for 50ms to 350ms
-          - ON for 50ms to 350ms
-          - OFF for 50ms to 350ms
-          - ON for 50ms to 350ms
-          - OFF for at least 350ms
-        then:
-          - switch.toggle: relay_light_mesita_dormitorio_1
-      - timing:
-          - ON for 50ms to 350ms
-          - OFF for 50ms to 350ms
-          - ON for 50ms to 350ms
-          - OFF for at least 350ms
-        then:
-          - homeassistant.event:
-              event: esphome.jung_double_click
-              data:
-                device: dormitorio_1
-                button: button_4
-                gesture: double_click
-      - timing:
-          - ON for 50ms to 350ms
-          - OFF for at least 350ms
-        then:
-          - if:
-              condition:
-                switch.is_off: relay_light_mesita_dormitorio_1
-              then:
-                - switch.toggle: relay_light_mesita_dormitorio_1
-              else:
-                - homeassistant.event:
-                    event: esphome.jung_single_click
-                    data:
-                      device: dormitorio_1
-                      button: button_4
-                      gesture: single_click
-      - timing:
-          - ON for 50ms to 350ms
-          - OFF for 50ms to 350ms
-          - ON for at least 800ms
-        then:
-          - script.stop: dimming_up_loop_dormitorio_1
-          - script.execute: dimming_down_loop_dormitorio_1
-    on_press:
-      - script.execute: dimming_up_loop_dormitorio_1
-    on_release:
-      - script.stop: dimming_up_loop_dormitorio_1
-      - script.stop: dimming_down_loop_dormitorio_1
 
   - platform: gpio
     pin:

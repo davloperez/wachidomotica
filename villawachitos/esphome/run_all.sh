@@ -11,6 +11,9 @@ case "$1" in
     *) echo "Uso: $0 compile|upload"; exit 2 ;;
 esac
 
+# Regenera los botones regulables desde botones.yaml (fuente de la verdad)
+python3 "$(dirname "$0")/generar_botones.py" || exit 1
+
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; NC='\033[0m'
 
 files=$(grep -l '@esphome-device' ./*.yaml 2>/dev/null | sort)

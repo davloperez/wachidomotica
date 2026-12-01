@@ -40,3 +40,16 @@ switch:
     restore_mode: ALWAYS_OFF
     inverted: True
     name: "Luz Exterior Dormitorio 3"
+
+# Botón 4: conmuta la luz de mesita (relé, sin regulación)
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: GPIO13
+      mode:
+        input: true
+        pulldown: true
+    id: button_4
+    name: "Button 4"
+    on_press:
+      - switch.toggle: relay_light_mesita

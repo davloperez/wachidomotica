@@ -103,7 +103,7 @@
     {
       "label": "ESPHome: compilar archivo actual",
       "type": "shell",
-      "command": "esphome compile '${file}'",
+      "command": "python3 generar_botones.py && esphome compile '${file}'",
       "options": {
         "cwd": "${workspaceFolder}/villawachitos/esphome",
         "env": { "PATH": "${workspaceFolder}/villawachitos/esphome/venv/bin:${env:PATH}" }
