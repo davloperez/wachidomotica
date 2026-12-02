@@ -340,11 +340,7 @@ export class HomeView extends LitElement {
             ><span class="muted lbl">consumidos</span>
           </div>
         </div>
-        <fv2-bar-chart
-          .bars=${bars}
-          .colors=${["var(--amber)", "var(--sky)"]}
-          .height=${104}
-        ></fv2-bar-chart>
+        <fv2-bar-chart .bars=${bars} .colors=${["var(--amber)", "var(--sky)"]} .height=${104}></fv2-bar-chart>
         <div class="legend">
           <span><i style="background:var(--amber)"></i>Solar</span>
           <span><i style="background:var(--sky)"></i>Consumo</span>

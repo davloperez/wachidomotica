@@ -66,6 +66,11 @@ const STEPS_H = [1, 2, 3, 4, 6, 12, 24, 48, 96, 168];
 function timeTicks(t0: number, t1: number, maxCount: number): { ticks: number[]; step: number } {
   const span = t1 - t0;
   const step = STEPS_H.find((h) => span / (h * 3600_000) <= maxCount) ?? 168;
+  return { ticks: alignedTicks(t0, t1, step), step };
+}
+
+/** Marcas alineadas a horas (o medianoches) múltiplos de `step` horas. */
+function alignedTicks(t0: number, t1: number, step: number): number[] {
   const d = new Date(t0);
   if (step < 24) {
     d.setMinutes(0, 0, 0);
@@ -80,7 +85,7 @@ function timeTicks(t0: number, t1: number, maxCount: number): { ticks: number[];
     if (step < 24) d.setHours(d.getHours() + step);
     else d.setDate(d.getDate() + step / 24);
   }
-  return { ticks, step };
+  return ticks;
 }
 
 /** Marcas "bonitas" (1, 2, 2,5, 5 × 10ⁿ) dentro de [lo, hi]. */
@@ -259,7 +264,9 @@ export class AreaChart extends Sized {
       const [lo, hi] = dom(s);
       return (v: number) => pad.t + (1 - (v - lo) / (hi - lo)) * plotH;
     };
-    const { ticks: tt, step: tStep } = timeTicks(t0, t1, Math.max(2, Math.floor(plotW / (54 * fs))));
+    const { ticks: tt, step: tStep } = timeTicks(t0, t1, Math.max(2, Math.floor(plotW / (46 * fs))));
+    // Marcas pequeñas intermedias (cada hora, o cada 6 h si las grandes son diarias)
+    const minor = alignedTicks(t0, t1, tStep < 24 ? 1 : 6).filter((t) => !tt.includes(t));
     const multiDay = t1 - t0 > 30 * 3600_000;
     const tLabel = (t: number) =>
       tStep >= 24 || (multiDay && new Date(t).getHours() === 0) ? dayLabel(t) : hourLabel(t);
@@ -317,6 +324,7 @@ export class AreaChart extends Sized {
             (v, i) =>
               svg`<text x=${W - pad.r + 6} y=${yOf(right!.s)(v) + 3.5} text-anchor="start" class="axis" fill=${right!.s.color}>${right!.labels[i]}</text>`,
           )}
+          ${minor.length < 100 ? minor.map((t) => svg`<line x1=${x(t)} x2=${x(t)} y1=${pad.t + plotH} y2=${pad.t + plotH + 4} class="minor"/>`) : nothing}
           ${tt.map(
             (t) =>
               svg`<line x1=${x(t)} x2=${x(t)} y1=${pad.t} y2=${pad.t + plotH} class="vgrid"/>
@@ -499,6 +507,9 @@ export class AreaChart extends Sized {
       }
       .base {
         stroke: var(--track);
+      }
+      .minor {
+        stroke: var(--text-faint);
       }
       .vgrid {
         stroke: var(--grid-line);

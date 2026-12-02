@@ -130,16 +130,16 @@ export class PumpSheet extends LitElement {
       d.setDate(d.getDate() - i);
       days.push(d);
     }
-    const label = (d: Date, i: number) => (i % 3 === 0 || i === DAYS_SHOWN - 1 ? String(d.getDate()) : "");
+    const label = (d: Date) => String(d.getDate());
     const hoursBars: Bar[] = days.map((d, i) => ({
-      label: label(d, i),
+      label: label(d),
       values: [(perDay.get(d.toDateString()) ?? 0) / 60],
       current: i === DAYS_SHOWN - 1,
     }));
     const kwh = (d: Date) =>
       this.energy.find(([t]) => new Date(t).toDateString() === d.toDateString())?.[1] ?? 0;
     const energyBars: Bar[] = days.map((d, i) => ({
-      label: label(d, i),
+      label: label(d),
       values: [kwh(d)],
       current: i === DAYS_SHOWN - 1,
     }));

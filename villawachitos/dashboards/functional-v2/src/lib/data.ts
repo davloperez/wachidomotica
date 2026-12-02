@@ -32,11 +32,25 @@ async function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
 const toMs = (t: number | string) => (typeof t === "number" ? t : Date.parse(t));
 
 /** Medias horarias de las últimas `hours` horas. */
-export function hourlyMeans(
+export async function hourlyMeans(
   hass: HomeAssistant,
   ids: string[],
   hours = 24,
 ): Promise<Record<string, Point[]>> {
+  const stats = await hourlyStats(hass, ids, hours);
+  // La hora en curso aún no tiene estadística: se añade el valor de ahora para que la gráfica llegue al presente
+  const out: Record<string, Point[]> = {};
+  for (const id of ids) {
+    const pts = stats[id] ?? [];
+    const now = Date.now();
+    const live = parseFloat(hass.states[id]?.state ?? "");
+    const lastT = pts.length ? pts[pts.length - 1][0] : 0;
+    out[id] = Number.isFinite(live) && pts.length && now - lastT > 20 * 60_000 ? [...pts, [now, live]] : pts;
+  }
+  return out;
+}
+
+function hourlyStats(hass: HomeAssistant, ids: string[], hours: number): Promise<Record<string, Point[]>> {
   return cached(`mean:${hours}:${ids.join(",")}`, async () => {
     const end = new Date();
     const start = new Date(end.getTime() - hours * 3600_000);

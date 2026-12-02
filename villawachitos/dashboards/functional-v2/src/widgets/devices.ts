@@ -234,7 +234,7 @@ function weekBars(kwh: Record<string, Point[]>, ids: string[]): Bar[] {
 
 /**
  * Barras de las últimas 24 horas (la actual, la última) con el consumo de cada hora en Wh (`hourlyChange`
- * da kWh); solo se rotulan las 0, 6, 12 y 18 h para que quepan en una tarjeta estrecha.
+ * da kWh); solo se rotulan las horas pares para que quepan en una tarjeta estrecha.
  */
 function dayBars(kwh: Point[]): Bar[] {
   const now = new Date();
@@ -244,7 +244,7 @@ function dayBars(kwh: Point[]): Bar[] {
     const t = now.getTime() - i * 3600_000;
     const hour = new Date(t).getHours();
     const v = kwh.find(([s]) => Math.abs(s - t) < 60_000)?.[1] ?? 0;
-    out.push({ label: hour % 6 === 0 ? `${hour}h` : "", values: [v * 1000], current: i === 0 });
+    out.push({ label: hour % 2 === 0 ? `${hour}h` : "", values: [v * 1000], current: i === 0 });
   }
   return out;
 }
