@@ -39,6 +39,7 @@ import {
   HVAC_ES,
   WEATHER_ES,
   call,
+  callLights,
   fmt,
   icon,
   isOn,
@@ -720,7 +721,7 @@ export class HomeView extends LitElement {
               this.confirm("off", () =>
                 this.hass?.states[ALL_OFF_SCRIPT]
                   ? call(this.hass, "script", "turn_on", { entity_id: ALL_OFF_SCRIPT })
-                  : call(this.hass, "light", "turn_off", { entity_id: on }),
+                  : callLights(this.hass, "turn_off", on),
               )}
           >
             ${icon(mdiLightbulbOffOutline)} ${this.armed === "off" ? "¿Seguro?" : "Apagar"}

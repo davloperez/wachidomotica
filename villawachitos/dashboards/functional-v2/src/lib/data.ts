@@ -130,6 +130,47 @@ export function stateSpans(hass: HomeAssistant, ids: string[], since: Date): Pro
   });
 }
 
+interface HistAttrRow extends HistRow {
+  a?: Record<string, unknown>;
+}
+
+/**
+ * Serie de atributos numéricos de una entidad desde `since` (historial del recorder, con atributos):
+ * para valores que no tienen sensor propio ni estadísticas, como la temperatura del agua de un `water_heater`.
+ */
+export function attributeSeries(
+  hass: HomeAssistant,
+  id: string,
+  attrs: string[],
+  since: Date,
+): Promise<Record<string, Point[]>> {
+  return cached(`attr:${since.getTime()}:${id}:${attrs.join(",")}`, async () => {
+    const res = await hass.callWS<Record<string, HistAttrRow[]>>({
+      type: "history/history_during_period",
+      start_time: since.toISOString(),
+      entity_ids: [id],
+      minimal_response: false,
+      no_attributes: false,
+      significant_changes_only: false,
+    });
+    const out: Record<string, Point[]> = {};
+    for (const attr of attrs) {
+      const pts: Point[] = [];
+      for (const r of res[id] ?? []) {
+        const v = r.a?.[attr];
+        if (typeof v !== "number") continue;
+        const t = Math.max(since.getTime(), r.lu * 1000);
+        // Solo los cambios de valor (el resto de filas son cambios de otros atributos)
+        if (!pts.length || pts[pts.length - 1][1] !== v) pts.push([t, v]);
+      }
+      // Que la curva llegue hasta ahora con el último valor conocido
+      if (pts.length) pts.push([Date.now(), pts[pts.length - 1][1]]);
+      out[attr] = pts;
+    }
+    return out;
+  });
+}
+
 export function startOfToday(): Date {
   const d = new Date();
   d.setHours(0, 0, 0, 0);

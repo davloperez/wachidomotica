@@ -14,12 +14,23 @@ import {
   mdiDeskLamp,
   mdiLightRecessed,
   mdiMirrorRectangle,
+  mdiPineTreeVariant,
   mdiSpotlightBeam,
   mdiTuneVariant,
 } from "@mdi/js";
 import type { HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
-import { brightnessPct, call, icon, isDimmable, isUnavailable, lightColor, moreInfo, st } from "../lib/ha";
+import {
+  brightnessPct,
+  call,
+  callLights,
+  icon,
+  isDimmable,
+  isUnavailable,
+  lightColor,
+  moreInfo,
+  st,
+} from "../lib/ha";
 import { lampKind } from "../house/rooms";
 import type { Slider } from "./slider";
 import "./slider";
@@ -34,6 +45,7 @@ const ICON_OVERRIDE: [RegExp, string][] = [
   [/hornacina/, mdiLedStripVariant], // tiras led dentro de las hornacinas de los baños
   [/luz_espejo/, mdiMirrorRectangle],
   [/luz_techo_barra_cocina/, mdiSpotlightBeam], // foco de superficie apuntando hacia abajo
+  [/t34_smart_plug_interruptor_1$/, mdiPineTreeVariant], // enchufe del árbol de Navidad del salón
 ];
 
 export function lightIcon(entity: string): string {
@@ -96,7 +108,7 @@ export function applyWledPreset(hass: HomeAssistant | undefined, entity: string,
 /** Tocar una luz: la apaga si está encendida; si está apagada la enciende (las tiras WLED, en modo Ambiente). */
 export function toggleLight(hass: HomeAssistant | undefined, entity: string): void {
   if (isWled(entity) && st(hass, entity)?.state !== "on") applyWledPreset(hass, entity, "ambiente");
-  else call(hass, "light", "toggle", { entity_id: entity });
+  else callLights(hass, "toggle", entity);
 }
 
 /** Mosaico de una luz: tocar enciende/apaga; el deslizador regula (o los presets, en las WLED); el icono de ajustes abre el detalle. */

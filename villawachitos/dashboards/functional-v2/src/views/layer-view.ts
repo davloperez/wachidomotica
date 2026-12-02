@@ -4,7 +4,7 @@ import { repeat } from "lit/directives/repeat.js";
 import { mdiArrowCollapseDown, mdiArrowCollapseUp, mdiClose, mdiLightbulbOffOutline } from "@mdi/js";
 import type { HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
-import { call, fmt, icon, moreInfo, num, st } from "../lib/ha";
+import { call, callLights, fmt, icon, moreInfo, num, st } from "../lib/ha";
 import { ENERGY, type RoomDef } from "../house/rooms";
 import {
   ALARM,
@@ -144,7 +144,7 @@ export class LayerView extends LitElement {
       return html`<button
         class="btn ${this.armed === "off" ? "armed" : ""}"
         ?disabled=${!on.length}
-        @click=${() => this.confirm("off", () => call(h, "light", "turn_off", { entity_id: on }))}
+        @click=${() => this.confirm("off", () => callLights(h, "turn_off", on))}
       >
         ${icon(mdiLightbulbOffOutline)} ${this.armed === "off" ? "¿Apagar todas?" : "Apagar todas"}
       </button>`;
@@ -199,7 +199,10 @@ export class LayerView extends LitElement {
     const h = this.hass;
     const active = g.items.filter((it) => itemActive(h, it)).length;
     // Todo lo de la estancia va dentro de su recuadro (luces, filas y dispositivos), como en Seguridad > Entrada
-    const items = [...g.items.filter((it) => it.kind !== "device"), ...g.items.filter((it) => it.kind === "device")];
+    const items = [
+      ...g.items.filter((it) => it.kind !== "device"),
+      ...g.items.filter((it) => it.kind === "device"),
+    ];
     return html`<div class="group" style="--d:${d}">
       <section class="glass card">
         <header class="card-head">

@@ -17,7 +17,7 @@ import {
 } from "@mdi/js";
 import type { DashboardConfig, HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
-import { WEATHER_ES, call, fmt, icon, isDimmable, isOn, moreInfo, num, st } from "../lib/ha";
+import { WEATHER_ES, call, callLights, fmt, icon, isDimmable, isOn, moreInfo, num, st } from "../lib/ha";
 import { hourlyMeans, startOfToday, stateSpans, type Point, type Span } from "../lib/data";
 import { lampKind, type DeviceDef, type RoomDef } from "../house/rooms";
 import { deviceKey, itemActive, itemAlert, roomExtras, rowState, type LayerItem } from "../house/layers";
@@ -125,14 +125,14 @@ export class RoomView extends LitElement {
     const on = (ids: string[], pct?: number, warm = false) => {
       for (const id of ids) {
         const e = st(this.hass, id);
-        const data: Record<string, unknown> = { entity_id: id };
+        const data: Record<string, unknown> = {};
         if (pct !== undefined && isDimmable(e)) data.brightness_pct = pct;
         const modes = (e?.attributes.supported_color_modes as string[] | undefined) ?? [];
         if (warm && modes.includes("color_temp")) data.color_temp_kelvin = 2700;
-        call(this.hass, "light", "turn_on", data);
+        callLights(this.hass, "turn_on", id, data);
       }
     };
-    const off = (ids: string[]) => ids.length && call(this.hass, "light", "turn_off", { entity_id: ids });
+    const off = (ids: string[]) => ids.length && callLights(this.hass, "turn_off", ids);
     if (scene === "all") on(lights, 100);
     if (scene === "off") off(lights);
     const own = scene === "relax" || scene === "night" ? r.scenes?.[scene] : undefined;
@@ -140,11 +140,11 @@ export class RoomView extends LitElement {
       for (const l of own.lights) {
         if (!lights.includes(l.entity)) continue;
         const e = st(this.hass, l.entity);
-        const data: Record<string, unknown> = { entity_id: l.entity };
+        const data: Record<string, unknown> = {};
         if (l.pct !== undefined && isDimmable(e)) data.brightness_pct = l.pct;
         const modes = (e?.attributes.supported_color_modes as string[] | undefined) ?? [];
         if (l.kelvin !== undefined && modes.includes("color_temp")) data.color_temp_kelvin = l.kelvin;
-        call(this.hass, "light", "turn_on", data);
+        callLights(this.hass, "turn_on", l.entity, data);
       }
       if (own.offOthers) off(lights.filter((id) => !own.lights.some((l) => l.entity === id)));
       return;
@@ -239,9 +239,11 @@ export class RoomView extends LitElement {
             class="toggle amber ${allOn ? "on" : ""}"
             title="Todas"
             @click=${() =>
-              call(this.hass, "light", allOn ? "turn_off" : "turn_on", {
-                entity_id: r.lights.map((l) => l.entity),
-              })}
+              callLights(
+                this.hass,
+                allOn ? "turn_off" : "turn_on",
+                r.lights.map((l) => l.entity),
+              )}
           ></button>
         </header>
         <div class="seg">

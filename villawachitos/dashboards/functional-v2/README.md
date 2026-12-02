@@ -104,13 +104,43 @@ cerrar y los de posición rápida 0, 25, 50, 75 y 100 %.
 | Lavavajillas                                                        | Se balancea                                   |
 | Robot aspirador limpiando, toallero encendido                       | Sube y baja                                   |
 | TV, enchufes, presencia, cámaras con persona o gato, freidora…      | Late suavemente                               |
+| Termo ACS con la bomba de calor en marcha                           | Late suavemente                               |
 | Instalación fotovoltaica mientras se consume de la red              | Late suavemente (también en la vista general) |
 | Persona en cámara, sensor con agua, puerta abierta, portero sonando | Tiembla, en ámbar                             |
+| Termo ACS con error o con la bomba bloqueada                        | Tiembla (y su icono pasa a uno de alerta)     |
 
 ## Lavadora
 
 La tarjeta de la lavadora es solo informativa (no se puede apagar su enchufe desde el dashboard): muestra el estado,
 la potencia, desde cuándo está en marcha y una barra animada mientras funciona.
+
+## Árbol de Navidad
+
+El enchufe inteligente del árbol (`switch.t34_smart_plug_interruptor_1`) está en el **Salón** como una luz más, en la
+esquina sureste del plano y con icono de abeto: se enciende y apaga desde su mosaico, su marcador, el interruptor
+general de la estancia, las escenas (es una lámpara: entra en Relax y Noche) y los botones de apagar de la casa y de la
+capa Luces. Solo tiene encendido y apagado (sin intensidad ni ajustes). El panel llama a `switch.*` para él
+(`callLights` en `src/lib/ha.ts`), así que cualquier otra luz que sea un enchufe se añade igual en `rooms.ts`.
+
+## Termo ACS
+
+El termo de agua caliente (Ariston Velis NuosSplit, integración **Ariston NET**, `water_heater.lavadero_termo_acs`)
+tiene tarjeta propia en el **Lavadero** (capas Energía y Electrodomésticos) y marcador en la esquina suroeste del
+lavadero. Sus entidades están en `WATER_HEATER` (`src/plan/house-plan.ts`). La tarjeta muestra:
+
+- **Errores** del termo (lista del atributo `errors` del contador), arriba y en rojo.
+- **Temperatura objetivo** con − / + y la temperatura actual del agua; **modo** (Green, Green+, Comfort, Fast, Auto).
+- Lo que **pide la programación** ahora, el **consumo de hoy** (bomba de calor + resistencia) y el selector de
+  **programación** (Horario / Manual) y el **Boost**.
+- Si la bomba está en marcha, si el antilegionela está activo y el modo vacaciones (con su fecha de fin).
+- Gráficas: **temperatura del agua y objetivo** de las últimas 24 h (del historial del `water_heater`, que no tiene
+  estadísticas), **bomba de calor en marcha hoy** y **consumo de los últimos 7 días** (bomba y resistencia).
+
+**Avisos** (grupo _Agua caliente_ de «Todos los avisos»): _Termo ACS: error_ (aviso, con el texto del error),
+_bomba de calor bloqueada_ (aviso, estado `lockout`) y _Termo ACS sin conexión_ (info).
+
+El encendido/apagado del termo **no está** en el panel a propósito: se deja siempre encendido y, si hiciera falta, se
+apaga desde Home Assistant.
 
 ## Cámaras
 
@@ -203,7 +233,7 @@ lluvia) de la entidad `weather` configurada, que usa las coordenadas de la casa.
 
 **Todos los avisos**: el botón _Ver todos los avisos_ del panel _Avisos_ abre una hoja con el catálogo completo de
 avisos posibles, se cumplan o no. Arriba, _Activos ahora_ (en el color de su gravedad; tocar uno lleva a su
-estancia); debajo, agrupados (Seguridad, Agua, Puertas, Cocina, Electrodomésticos, Meteorología, Energía, Sistema y
+estancia); debajo, agrupados (Seguridad, Agua, Puertas, Cocina, Electrodomésticos, Agua caliente, Meteorología, Energía, Sistema y
 A pantalla completa), los que podrían saltar, cada uno con su condición y su gravedad. Tocar una fila despliega las
 entidades de Home Assistant que vigila. Se abre aunque no haya ningún aviso.
 

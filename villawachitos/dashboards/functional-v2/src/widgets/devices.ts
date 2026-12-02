@@ -35,6 +35,8 @@ import {
   mdiVolumeOff,
   mdiVolumePlus,
   mdiWashingMachine,
+  mdiWaterBoiler,
+  mdiWaterBoilerAlert,
 } from "@mdi/js";
 import type { HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
@@ -42,8 +44,18 @@ import type { Slider } from "./slider";
 import "./slider";
 import { camAlert } from "../lib/cameras";
 import { HVAC_ES, call, fmt, icon, isOn, isUnavailable, moreInfo, num, relTime, st } from "../lib/ha";
-import { hourlyMeans, type Point } from "../lib/data";
-import { ENERGY, FRIDGE, type DeviceDef } from "../house/rooms";
+import {
+  attributeSeries,
+  dailyChange,
+  hourlyMeans,
+  startOfToday,
+  stateSpans,
+  type Point,
+  type Span,
+} from "../lib/data";
+import { ENERGY, FRIDGE, WATER_HEATER, type DeviceDef } from "../house/rooms";
+import { WH_MODES, WH_PUMP_ES, waterHeaterErrors, waterHeaterFault } from "../lib/water-heater";
+import type { Bar } from "../charts/charts";
 import "../charts/charts";
 import "./cam-thumb";
 
@@ -56,6 +68,7 @@ const DEVICE_ICONS: Record<DeviceDef["type"], string> = {
   dishwasher: mdiDishwasher,
   airfryer: mdiPot,
   washer: mdiWashingMachine,
+  waterheater: mdiWaterBoiler,
   litter: mdiCat,
   towel: mdiHeatingCoil,
   switch: mdiPowerPlugOutline,
@@ -76,7 +89,8 @@ const PRINTER_ES: Record<string, string> = {
 };
 
 /** Icono de un dispositivo: por tipo, salvo el ambientador (flor) y la ventilación (ventilador). */
-export function deviceIcon(d: DeviceDef): string {
+export function deviceIcon(d: DeviceDef, h?: HomeAssistant): string {
+  if (d.type === "waterheater" && waterHeaterFault(h)) return mdiWaterBoilerAlert;
   if (d.type === "switch") {
     if (d.dose) return mdiFlower;
     if (d.entity.includes("ventilacion")) return mdiFan;
@@ -101,6 +115,14 @@ export function deviceBrief(h: HomeAssistant | undefined, d: DeviceDef): string 
     }
     case "washer":
       return st(h, d.status)?.state ?? d.name;
+    case "waterheater": {
+      const e = st(h, d.entity);
+      if (!e || e.state === "unavailable") return "Termo sin conexión";
+      if (waterHeaterFault(h)) return "Termo · ¡error!";
+      const cur = e.attributes.current_temperature as number | undefined;
+      const heating = isOn(h, WATER_HEATER.sensors.heating);
+      return `ACS ${fmt(cur, 0)}°${heating ? " · calentando" : ""}`;
+    }
     case "energy": {
       const pv = num(h, ENERGY.sensors.pv) ?? 0;
       const soc = num(h, ENERGY.sensors.soc);
@@ -199,6 +221,14 @@ export class DeviceCard extends LitElement {
   @state() private armed?: string;
   @state() private hvacDraft?: number;
   @state() private doseDraft?: number;
+  @state() private whDraft?: number;
+  /** Termo: temperatura del agua y objetivo (24 h), consumo diario (7 días) y bomba en marcha (hoy) */
+  @state() private wh: { temp: Point[]; target: Point[]; kwh: Record<string, Point[]>; spans: Span[] } = {
+    temp: [],
+    target: [],
+    kwh: {},
+    spans: [],
+  };
   private armTimer = 0;
   private loadTimer = 0;
   private tickTimer = 0;
@@ -226,12 +256,18 @@ export class DeviceCard extends LitElement {
       if (prev?.attributes.temperature !== this.hass?.states[this.def.entity]?.attributes.temperature)
         this.hvacDraft = undefined;
     }
+    if (changed.has("hass") && this.whDraft !== undefined && this.def?.type === "waterheater") {
+      const prev = (changed.get("hass") as HomeAssistant | undefined)?.states[this.def.entity];
+      if (prev?.attributes.temperature !== this.hass?.states[this.def.entity]?.attributes.temperature)
+        this.whDraft = undefined;
+    }
   }
 
   /** Series de 24 h para las tarjetas con gráfica. */
   private async load(): Promise<void> {
     const d = this.def;
     if (!this.hass || !d) return;
+    if (d.type === "waterheater") return this.loadWaterHeater(d.entity);
     const ids =
       d.type === "fridge"
         ? [FRIDGE.sensors.fridge, FRIDGE.sensors.freezer]
@@ -248,7 +284,31 @@ export class DeviceCard extends LitElement {
     }
   }
 
-  /** Acción con confirmación: el primer toque arma el botón 4 s, el segundo la ejecuta. */
+  private async loadWaterHeater(entity: string): Promise<void> {
+    const h = this.hass;
+    if (!h) return;
+    const s = WATER_HEATER.sensors;
+    const [temps, kwh, spans] = await Promise.all([
+      attributeSeries(
+        h,
+        entity,
+        ["current_temperature", "temperature"],
+        new Date(Date.now() - 24 * 3600_000),
+      ),
+      dailyChange(h, [s.pumpKwh, s.resistorKwh], 7),
+      stateSpans(h, [s.heating], startOfToday()),
+    ]).catch((err) => {
+      console.warn("[functional-v2] termo", err);
+      return [undefined, undefined, undefined] as const;
+    });
+    this.wh = {
+      temp: temps?.current_temperature ?? [],
+      target: temps?.temperature ?? [],
+      kwh: kwh ?? {},
+      spans: spans?.[s.heating] ?? [],
+    };
+  }
+
   /** Abre el visor de cámaras a pantalla completa (lo muestra el panel raíz). */
   private openCameras(entity: string): void {
     this.dispatchEvent(
@@ -274,7 +334,7 @@ export class DeviceCard extends LitElement {
     return html`
       <section class="card ${active ? "active" : ""}">
         <header class="card-head">
-          <span class="ico">${icon(deviceIcon(d))}</span>
+          <span class="ico">${icon(deviceIcon(d, this.hass))}</span>
           <div class="grow ttl">
             <b>${d.name}</b>
             ${status ? html`<span>${status}</span>` : nothing}
@@ -443,20 +503,22 @@ export class DeviceCard extends LitElement {
           active: running,
           status: `${status && !isUnavailable(st(h, d.status)) ? status : on ? "En espera" : "Enchufe apagado"}${running ? ` · ${fmt(p, 0)} W` : ""}`,
           body: html`${
-              running && mins !== undefined
-                ? html`<div class="chips">
-                    <span class="pill info">En marcha desde las ${at}</span>
-                    <span class="pill"
-                      >${mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`}</span
-                    >
-                  </div>`
-                : status === "Terminada" && at
-                  ? html`<div class="chips"><span class="pill ok">Terminó a las ${at}</span></div>`
-                  : nothing
-            }
-            ${running ? html`<div class="wash-anim" aria-hidden="true"><i></i></div>` : nothing}`,
+            running && mins !== undefined
+              ? html`<div class="chips">
+                  <span class="pill info">En marcha desde las ${at}</span>
+                  <span class="pill"
+                    >${mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`}</span
+                  >
+                </div>`
+              : status === "Terminada" && at
+                ? html`<div class="chips"><span class="pill ok">Terminó a las ${at}</span></div>`
+                : nothing
+          }
+          ${running ? html`<div class="wash-anim" aria-hidden="true"><i></i></div>` : nothing}`,
         };
       }
+      case "waterheater":
+        return this.waterHeater(d.entity);
       case "litter": {
         const visits = num(h, d.visits);
         const sand = num(h, d.sand);
@@ -822,6 +884,177 @@ export class DeviceCard extends LitElement {
     };
   }
 
+  /** Termo de ACS: errores, temperatura objetivo y modo, programación, consumo y gráficas. */
+  private waterHeater(entity: string) {
+    const h = this.hass;
+    const s = WATER_HEATER.sensors;
+    const e = st(h, entity);
+    const a = e?.attributes ?? {};
+    const offline = isUnavailable(e);
+    const mode = (a.operation_mode as string | undefined) ?? e?.state ?? "";
+    const cur = a.current_temperature as number | undefined;
+    const min = (a.min_temp as number | undefined) ?? 40;
+    const max = (a.max_temp as number | undefined) ?? 70;
+    const target = this.whDraft ?? (a.temperature as number | undefined) ?? min;
+    const heating = isOn(h, s.heating);
+    const pump = st(h, s.pump)?.state ?? "unknown";
+    const errors = waterHeaterErrors(h);
+    const program = st(h, s.plant)?.state;
+    const boost = isOn(h, s.boost);
+    const pumpKwh = num(h, s.pumpKwh);
+    const resKwh = num(h, s.resistorKwh);
+    const holidayEnd = st(h, s.holidayEnd);
+    const set = (t: number) => {
+      const v = Math.max(min, Math.min(max, t));
+      this.whDraft = v;
+      call(h, "water_heater", "set_temperature", { entity_id: entity, temperature: v });
+    };
+    // Últimos 7 días de consumo: bomba de calor y resistencia
+    const days: Date[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - i);
+      days.push(d);
+    }
+    const dayKwh = (id: string, d: Date) =>
+      this.wh.kwh[id]?.find(([t]) => new Date(t).toDateString() === d.toDateString())?.[1] ?? 0;
+    const bars: Bar[] = days.map((d, i) => ({
+      label: d.toLocaleDateString("es-ES", { weekday: "narrow" }),
+      values: [dayKwh(s.pumpKwh, d), dayKwh(s.resistorKwh, d)],
+      current: i === days.length - 1,
+    }));
+    const weekKwh = bars.reduce((sum, b) => sum + b.values[0] + b.values[1], 0);
+    const status = offline
+      ? "Sin conexión"
+      : errors.length
+        ? `${errors.length} error${errors.length > 1 ? "es" : ""}`
+        : `${WH_PUMP_ES[pump] ?? pump}${cur !== undefined ? ` · agua a ${fmt(cur, 0)}°` : ""}`;
+    return {
+      entity,
+      active: heating,
+      status,
+      body: html`
+        ${
+          errors.length
+            ? html`<div class="chips">${errors.map((x) => html`<span class="pill bad">${x}</span>`)}</div>`
+            : nothing
+        }
+        <div class="hvac">
+          <button class="round" title="Bajar" ?disabled=${offline} @click=${() => set(target - 1)}>
+            ${icon(mdiMinus)}
+          </button>
+          <fv2-ring
+            .value=${((target - min) / (max - min)) * 100}
+            .size=${132}
+            .stroke=${11}
+            gauge
+            .color=${heating ? "var(--terracotta)" : "var(--sky)"}
+          >
+            <div class="ring-in">
+              <span class="faint">Objetivo</span>
+              <b class="big num">${fmt(target, 0)}°</b>
+              <span class="faint">Agua a ${fmt(cur, 0)}°</span>
+            </div>
+          </fv2-ring>
+          <button class="round" title="Subir" ?disabled=${offline} @click=${() => set(target + 1)}>
+            ${icon(mdiPlus)}
+          </button>
+        </div>
+        <div class="seg">
+          ${WH_MODES.map(
+            ([m, label]) =>
+              html`<button
+                class=${m === mode ? "on" : ""}
+                ?disabled=${offline}
+                @click=${() => call(h, "water_heater", "set_operation_mode", { entity_id: entity, operation_mode: m })}
+              >
+                ${label}
+              </button>`,
+          )}
+        </div>
+        <div class="stats">
+          ${this.stat("Programa pide", `${fmt(num(h, s.request), 0)}°`, program === "PROGRAM" ? "según horario" : "manual")}
+          ${this.stat(
+            "Consumo hoy",
+            fmt((pumpKwh ?? 0) + (resKwh ?? 0), 2),
+            `kWh · resistencia ${fmt(resKwh, 2)}`,
+          )}
+        </div>
+        <div class="line-ctl">
+          <span class="muted">Programación</span>
+          <div class="seg">
+            ${(
+              [
+                ["PROGRAM", "Horario"],
+                ["MANUAL", "Manual"],
+              ] as const
+            ).map(
+              ([opt, label]) =>
+                html`<button
+                  class=${program === opt ? "on" : ""}
+                  ?disabled=${offline}
+                  @click=${() => call(h, "select", "select_option", { entity_id: s.plant, option: opt })}
+                >
+                  ${label}
+                </button>`,
+            )}
+          </div>
+        </div>
+        <div class="line-ctl">
+          <span class="muted">Boost (calentar ya)</span>
+          <button
+            class="toggle ${boost ? "on" : ""}"
+            ?disabled=${offline}
+            @click=${() => call(h, "switch", "toggle", { entity_id: s.boost })}
+          ></button>
+        </div>
+        <div class="chips">
+          ${heating ? html`<span class="pill info">Bomba de calor en marcha</span>` : nothing}
+          ${isOn(h, s.legionella) ? html`<span class="pill">Antilegionela activa</span>` : nothing}
+          ${
+            isOn(h, s.holiday)
+              ? html`<span class="pill warn"
+                  >Modo
+                  vacaciones${
+                    holidayEnd && !isUnavailable(holidayEnd)
+                      ? ` hasta el ${new Date(holidayEnd.state).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}`
+                      : ""
+                  }</span
+                >`
+              : nothing
+          }
+        </div>
+        <span class="sub">Temperatura del agua · últimas 24 h</span>
+        <fv2-area-chart
+          .height=${90}
+          .digits=${0}
+          .series=${[
+            { data: this.wh.temp, color: "var(--sky)", unit: "°", label: "Agua" },
+            { data: this.wh.target, color: "var(--terracotta)", unit: "°", label: "Objetivo" },
+          ]}
+        ></fv2-area-chart>
+        <span class="sub">Bomba de calor · hoy</span>
+        <fv2-timeline
+          .rows=${[{ label: "Calentando", spans: this.wh.spans, color: "var(--terracotta)" }]}
+          .from=${startOfToday().getTime()}
+          .to=${Date.now()}
+        ></fv2-timeline>
+        <span class="sub">Consumo · 7 días (${fmt(weekKwh, 1)} kWh)</span>
+        <fv2-bar-chart
+          .bars=${bars}
+          .colors=${["var(--sage)", "var(--terracotta)"]}
+          .height=${100}
+          unit="kWh"
+        ></fv2-bar-chart>
+        <div class="legend">
+          <span><i style="background:var(--sage)"></i>Bomba de calor</span>
+          <span><i style="background:var(--terracotta)"></i>Resistencia</span>
+        </div>
+      `,
+    };
+  }
+
   private tv(entity: string) {
     const h = this.hass;
     const e = st(h, entity);
@@ -1106,6 +1339,26 @@ export class DeviceCard extends LitElement {
       .dose-iv {
         display: grid;
         gap: 6px;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        font-size: var(--fs-label);
+        color: var(--text-muted);
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .legend i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .line-ctl .seg {
+        flex: 0 0 auto;
       }
       .line-ctl {
         display: flex;

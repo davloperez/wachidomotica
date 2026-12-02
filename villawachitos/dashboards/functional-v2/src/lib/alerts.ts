@@ -9,7 +9,16 @@
  * se recoge solo, lo demás necesita su regla.
  */
 import type { HomeAssistant } from "../types";
-import { EXTRA_LEAKS, FRIDGE, ROOMS_DEF, ENERGY, ROOM_BY_ID, type DeviceDef } from "../house/rooms";
+import {
+  EXTRA_LEAKS,
+  FRIDGE,
+  ROOMS_DEF,
+  ENERGY,
+  ROOM_BY_ID,
+  WATER_HEATER,
+  type DeviceDef,
+} from "../house/rooms";
+import { waterHeaterErrors } from "./water-heater";
 import { isOn, isUnavailable, num, st } from "./ha";
 import { weatherAlerts, weatherSensorIds } from "./weather";
 import {
@@ -312,6 +321,67 @@ export const ALERT_RULES: AlertRule[] = [
       devicesOf("litter")
         .filter(({ dev }) => !isOn(c.hass, dev.full) && isOn(c.hass, dev.clean))
         .map(({ room }) => ({ level: "info" as const, title: "Arenero: necesita limpieza", room })),
+  },
+  // ── Agua caliente (termo de ACS) ──────────────────────────────────────
+  {
+    id: "water-heater-error",
+    group: "Agua caliente",
+    levels: ["warn"],
+    title: "Termo ACS: error",
+    when: "El termo de agua caliente informa de algún error (Ariston NET)",
+    entities: () => [WATER_HEATER.sensors.errors],
+    check: (c) => {
+      const errors = waterHeaterErrors(c.hass);
+      return errors.length
+        ? [
+            {
+              level: "warn",
+              title: `Termo ACS: ${errors.length > 1 ? `${errors.length} errores` : "error"}`,
+              detail: errors.slice(0, 2).join(", ") + (errors.length > 2 ? "…" : ""),
+              room: "lavadero",
+              since: since(c, WATER_HEATER.sensors.errors),
+            },
+          ]
+        : [];
+    },
+  },
+  {
+    id: "water-heater-lockout",
+    group: "Agua caliente",
+    levels: ["warn"],
+    title: "Termo ACS: bomba de calor bloqueada",
+    when: "La bomba de calor del termo está en estado «lockout» (bloqueada)",
+    entities: () => [WATER_HEATER.sensors.pump],
+    check: (c) =>
+      st(c.hass, WATER_HEATER.sensors.pump)?.state === "lockout"
+        ? [
+            {
+              level: "warn",
+              title: "Termo ACS: bomba de calor bloqueada",
+              room: "lavadero",
+              since: since(c, WATER_HEATER.sensors.pump),
+            },
+          ]
+        : [],
+  },
+  {
+    id: "water-heater-offline",
+    group: "Agua caliente",
+    levels: ["info"],
+    title: "Termo ACS sin conexión",
+    when: "El termo no responde en Ariston NET («unavailable»)",
+    entities: () => [WATER_HEATER.entity],
+    check: (c) =>
+      st(c.hass, WATER_HEATER.entity)?.state === "unavailable"
+        ? [
+            {
+              level: "info",
+              title: "Termo ACS sin conexión",
+              room: "lavadero",
+              since: since(c, WATER_HEATER.entity),
+            },
+          ]
+        : [],
   },
   // ── Meteorología ────────────────────────────────────────────────────────
   {

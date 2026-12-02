@@ -1,5 +1,5 @@
 import type { HassEntity, HomeAssistant } from "../src/types";
-import { ENERGY, FRIDGE, ROOMS_DEF, lampKind } from "../src/house/rooms";
+import { ENERGY, FRIDGE, ROOMS_DEF, WATER_HEATER, lampKind } from "../src/house/rooms";
 import { PANELS } from "../src/lib/panels";
 
 /**
@@ -29,6 +29,11 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
 
   for (const r of ROOMS_DEF) {
     for (const l of r.lights) {
+      // Enchufes manejados como luz (árbol de Navidad): solo encendido y apagado
+      if (l.entity.startsWith("switch.")) {
+        set(l.entity, "on", { friendly_name: `${r.name} ${l.name}`, device_class: "outlet" });
+        continue;
+      }
       const kind = lampKind(l.entity);
       const modes = kind === "strip" ? ["rgbw"] : kind === "lamp" ? ["color_temp", "hs"] : ["onoff"];
       const on = Math.random() < 0.35;
@@ -239,6 +244,30 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
   set("sensor.enchufe_lavadora_power", "412");
   set("sensor.lavadora_estado", "Centrifugando");
   set("binary_sensor.lavadora_en_marcha", "on", { device_class: "running" });
+  // Termo de ACS (Ariston NET)
+  {
+    const w = WATER_HEATER.sensors;
+    set(WATER_HEATER.entity, "GREEN", {
+      friendly_name: "Termo ACS",
+      operation_list: ["GREEN", "COMFORT", "FAST", "AUTO", "GREEN_PLUS"],
+      operation_mode: "GREEN",
+      current_temperature: 46,
+      temperature: 52,
+      min_temp: 40,
+      max_temp: 70,
+    });
+    set(w.heating, "on", {}, ago(35));
+    set(w.pump, "heating");
+    set(w.errors, "0", { errors: [] });
+    set(w.plant, "PROGRAM", { options: ["MANUAL", "PROGRAM"] });
+    set(w.request, "52", { unit_of_measurement: "°C" });
+    set(w.pumpKwh, "0.84", { unit_of_measurement: "kWh" });
+    set(w.resistorKwh, "0.12", { unit_of_measurement: "kWh" });
+    set(w.boost, "off");
+    set(w.legionella, "on");
+    set(w.holiday, "off");
+    set(w.holidayEnd, "unknown");
+  }
   set("sensor.lavadero_arenero_neakasa_m1_status", "idle");
   set("sensor.lavadero_arenero_neakasa_m1_visits_today", "7");
   set("sensor.lavadero_arenero_neakasa_m1_sand_level", "80");
@@ -568,6 +597,8 @@ function mockWS(msg: Record<string, unknown>, states: Record<string, HassEntity>
         else if (id.includes("power")) v = hour >= 10 && hour < 16 ? 740 : 0;
         else v = 21 + 3.5 * sun + Math.random() * 0.3;
         if (id.includes("_energy")) v = 1.2 + Math.random() * 0.8;
+        if (id.includes("heating_pump_electricity")) v = 0.7 + Math.random() * 0.9;
+        if (id.includes("resistor_electricity")) v = Math.random() < 0.6 ? 0 : Math.random() * 0.6;
         rows.push(day ? { start: t, state: v, change: v } : { start: t, mean: v });
       }
       out[id] = rows;
@@ -576,6 +607,18 @@ function mockWS(msg: Record<string, unknown>, states: Record<string, HassEntity>
   }
   if (msg.type === "history/history_during_period") {
     for (const id of ids) {
+      // Termo: temperatura del agua (baja con el uso y la bomba la recupera) y objetivo, en los atributos
+      if (id.startsWith("water_heater.")) {
+        const rows: { s: string; a: Record<string, unknown>; lu: number }[] = [];
+        for (let t = start, i = 0; t < end; t += 20 * 60_000, i++) {
+          const hour = new Date(t).getHours();
+          const use = hour === 8 || hour === 21 ? 9 : 0;
+          const temp = Math.round(48 + 4 * Math.sin(i / 7) - use);
+          rows.push({ s: "GREEN", a: { current_temperature: temp, temperature: 52 }, lu: t / 1000 });
+        }
+        out[id] = rows;
+        continue;
+      }
       const rows: { s: string; lu: number }[] = [];
       const cover = id.startsWith("cover.");
       let t = start;

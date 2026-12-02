@@ -25,11 +25,13 @@ import {
   EXTRA_LEAKS,
   ROOMS_DEF,
   TV,
+  WATER_HEATER,
   deviceSpot,
   lampPos,
   type DeviceDef,
   type RoomDef,
 } from "./rooms";
+import { waterHeaterFault } from "../lib/water-heater";
 
 export type LayerId = "luces" | "persianas" | "clima" | "energia" | "electro" | "seguridad" | "multimedia";
 
@@ -148,6 +150,7 @@ const DEVICE_LAYER: Record<DeviceDef["type"], LayerId[]> = {
   airfryer: ["electro"],
   litter: ["electro"],
   washer: ["electro", "energia"],
+  waterheater: ["electro", "energia"],
   switch: ["energia"],
   pump: ["energia"],
   energy: ["energia"],
@@ -361,6 +364,8 @@ export function itemActive(h: HomeAssistant | undefined, it: LayerItem): boolean
           return isOn(h, d.entity);
         case "washer":
           return isOn(h, d.running);
+        case "waterheater":
+          return isOn(h, WATER_HEATER.sensors.heating);
         case "vacuum":
           return st(h, d.entity)?.state === "cleaning";
         case "dishwasher":
@@ -393,6 +398,7 @@ export function itemAlert(h: HomeAssistant | undefined, it: LayerItem): boolean 
     const d = it.device;
     if (d.type === "cameras") return d.cameras.some((c) => isOn(h, c.person));
     if (d.type === "gates") return d.gates.some((g) => isOn(h, g.entity));
+    if (d.type === "waterheater") return waterHeaterFault(h);
   }
   return false;
 }

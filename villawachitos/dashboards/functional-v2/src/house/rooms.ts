@@ -30,13 +30,15 @@ import {
   TV,
   VACUUM,
   WASHER,
+  WATER_HEATER,
   type Rect,
   type LampKind,
 } from "../plan/house-plan";
 
-export { ENERGY, FRIDGE, PRINTER, PUMP, TV, VACUUM, WASHER };
+export { ENERGY, FRIDGE, PRINTER, PUMP, TV, VACUUM, WASHER, WATER_HEATER };
 
 export interface LightDef {
+  /** `light.*`, o `switch.*` para un enchufe que se maneja como una luz (solo encender y apagar) */
   entity: string;
   name: string;
 }
@@ -86,6 +88,8 @@ export type DeviceDef =
     }
   | { type: "airfryer"; name: string; status: string; temperature: string; remaining: string }
   | { type: "washer"; name: string; entity: string; power: string; status: string; running: string }
+  /** Termo de ACS: sus sensores, en `WATER_HEATER` */
+  | { type: "waterheater"; name: string; entity: string }
   | {
       type: "litter";
       name: string;
@@ -177,6 +181,8 @@ export const ROOMS_DEF: RoomDef[] = [
       { entity: "light.salon_persiana_salon_3_luz_pasillo_salon", name: "Luz Techo Pasillo" },
       { entity: "light.salon_persiana_salon_3_luz_aplique_pasillo_salon", name: "Aplique" },
       { entity: "light.wled_gledopto", name: "Cortinero LED" },
+      // Enchufe inteligente: se maneja como una luz más (solo encender y apagar)
+      { entity: "switch.t34_smart_plug_interruptor_1", name: "Árbol de Navidad" },
     ],
     covers: [
       { entity: "cover.persiana_salon_1_persiana", name: "Persiana 1" },
@@ -280,6 +286,7 @@ export const ROOMS_DEF: RoomDef[] = [
         status: WASHER.status,
         running: WASHER.running,
       },
+      { type: "waterheater", name: "Termo ACS", entity: WATER_HEATER.entity },
       {
         type: "litter",
         name: "Arenero",
@@ -618,6 +625,8 @@ export const DEVICE_SPOTS: Partial<Record<DeviceDef["type"], [x: number, y: numb
   vacuum: [VACUUM.dock[0] - 0.2, 0.7, VACUUM.dock[1]],
   printer: [PRINTER.at[0], 1.15, PRINTER.at[1]],
   washer: [WASHER.at[0], 1.15, WASHER.at[1]],
+  // Algo al norte del termo: el sensor de agua del lavadero está en el suelo, junto a él
+  waterheater: [WATER_HEATER.at[0] - 0.05, 1.9, WATER_HEATER.at[1] - 0.5],
   energy: [ENERGY.battery.at[0], 1.65, ENERGY.battery.at[1]],
   pump: [(PUMP.rect[0] + PUMP.rect[2]) / 2, 0.7, (PUMP.rect[1] + PUMP.rect[3]) / 2],
   lock: [

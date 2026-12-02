@@ -271,6 +271,8 @@ export const LAMPS: Lamp[] = [
     pos: [-2.47, 2.4, 4.33],
     strip: { length: 6.8, axis: "x" },
   },
+  // Árbol de Navidad en la esquina sureste (enchufe inteligente: solo enciende y apaga)
+  { entity: "switch.t34_smart_plug_interruptor_1", kind: "lamp", pos: [0.72, 1.0, 3.75] },
   /* Entrada y lavadero */
   { entity: "light.salon_esp_entrada_luz_techo_entrada", kind: "ceiling", pos: [-4.8, 2.55, -3.2] },
   // Foco de techo delante del cuadro del recibidor (ver `PAINTING`)
@@ -411,6 +413,8 @@ export const FURNITURE: Furniture[] = [
   // Lavadero: encimera con la lavadora en su extremo norte (en `WASHER`); las baterías y el
   // inversor, junto al armario, van en `ENERGY`
   { at: [-6.35, -2.0], size: [0.6, 0.9, 0.95], tone: "light" },
+  // Lavadero, zona sur: termo de ACS (`WATER_HEATER`) en la esquina suroeste
+  { at: [-7.33, 0.42], size: [0.56, 1.9, 0.56], tone: "white" },
   // Oficina 1: escritorio contra la pared oeste con su pantalla, armario de madera oscura
   { at: [-3.44, -4.2], size: [0.7, 0.75, 1.6], tone: "light" },
   { at: [-3.66, -4.2], size: [0.04, 0.42, 0.72], tone: "screen", lift: 0.86 },
@@ -618,6 +622,36 @@ export const WASHER = {
   running: "binary_sensor.lavadora_en_marcha",
   at: [-6.35, -2.78] as Point,
   size: [0.6, 0.85, 0.6] as [number, number, number],
+};
+
+/**
+ * Termo de agua caliente sanitaria (Ariston Velis NuosSplit, bomba de calor con resistencia de apoyo,
+ * integración Ariston NET): en la esquina suroeste del lavadero (el mueble blanco de `FURNITURE`).
+ * El encendido no se ofrece en el panel: se deja siempre encendido y, si hace falta, se apaga desde HA.
+ */
+export const WATER_HEATER = {
+  /** `water_heater.*`: modo (GREEN, COMFORT…), temperatura del agua (`current_temperature`) y objetivo */
+  entity: "water_heater.lavadero_termo_acs",
+  at: [-7.33, 0.42] as Point,
+  sensors: {
+    /** Bomba de calor calentando ahora (`on`) */
+    heating: "binary_sensor.lavadero_termo_acs_ariston_heat_pump_heating",
+    /** Estado de la bomba: idle, heating, antilegionella, antifreeze, lockout */
+    pump: "sensor.lavadero_termo_acs_ariston_heat_pump_state",
+    /** Número de errores (la lista, en el atributo `errors`) */
+    errors: "sensor.lavadero_termo_acs_ariston_errors_count",
+    /** Programación: PROGRAM (franjas horarias del termo) o MANUAL */
+    plant: "select.lavadero_termo_acs_ariston_plant_mode",
+    /** Temperatura que pide ahora la programación (°C) */
+    request: "sensor.lavadero_termo_acs_ariston_proc_req_temp",
+    /** Consumo eléctrico de hoy (kWh, se pone a cero cada día): bomba de calor y resistencia */
+    pumpKwh: "sensor.lavadero_termo_acs_ariston_domestic_hot_water_heating_pump_electricity_consumption",
+    resistorKwh: "sensor.lavadero_termo_acs_ariston_domestic_hot_water_resistor_electricity_consumption",
+    boost: "switch.lavadero_termo_acs_ariston_boost",
+    legionella: "switch.lavadero_termo_acs_ariston_anti_legionella",
+    holiday: "binary_sensor.lavadero_termo_acs_ariston_holiday_mode",
+    holidayEnd: "sensor.lavadero_termo_acs_ariston_holiday_end",
+  },
 };
 
 /** Cuadro del recibidor, colgado en la cara este del tabique del lavadero (con su foco delante). */

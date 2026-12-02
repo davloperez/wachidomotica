@@ -79,6 +79,8 @@ function animOf(h: HomeAssistant | undefined, it: LayerItem): string {
     return s === "opening" ? "anim-up" : s === "closing" ? "anim-down" : "";
   }
   if (it.kind === "row") return itemAlert(h, it) ? "anim-shake" : "";
+  // Termo con error o bomba bloqueada: tiembla aunque no esté calentando
+  if (it.kind === "device" && it.device.type === "waterheater" && itemAlert(h, it)) return "anim-shake";
   if (it.kind !== "device" || !itemActive(h, it)) {
     if (it.kind === "device" && it.device.type === "lock" && isOn(h, DOORBELL.ringing)) return "anim-shake";
     return "";
@@ -788,7 +790,7 @@ export class FunctionalDashboard extends LitElement {
     const [x, , z] = it.pos!;
     const ico =
       it.kind === "device"
-        ? deviceIcon(it.device)
+        ? deviceIcon(it.device, this.hass)
         : it.kind === "row"
           ? it.icon
           : it.kind === "cover" && it.curtain

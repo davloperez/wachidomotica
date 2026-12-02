@@ -65,6 +65,25 @@ export async function call(
   }
 }
 
+/**
+ * Enciende, apaga o alterna «luces» del panel. Casi todas son `light.*`, pero algunos enchufes que
+ * se manejan como una luz más (el árbol de Navidad) son `switch.*`: se agrupan por dominio y a los
+ * enchufes no se les pasan datos de intensidad o color, que no admiten.
+ */
+export function callLights(
+  hass: HomeAssistant | undefined,
+  service: "turn_on" | "turn_off" | "toggle",
+  ids: string | string[],
+  data: Record<string, unknown> = {},
+): void {
+  const list = ([] as string[]).concat(ids);
+  const lights = list.filter((id) => !id.startsWith("switch."));
+  const plugs = list.filter((id) => id.startsWith("switch."));
+  if (lights.length)
+    call(hass, "light", service, { entity_id: lights.length === 1 ? lights[0] : lights, ...data });
+  if (plugs.length) call(hass, "switch", service, { entity_id: plugs.length === 1 ? plugs[0] : plugs });
+}
+
 /** Abre el diálogo nativo "más información" de Home Assistant. */
 export function moreInfo(el: HTMLElement, entityId: string): void {
   el.dispatchEvent(
