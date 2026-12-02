@@ -243,7 +243,7 @@ export class AreaChart extends Sized {
     const leftS = sharedS[0] ?? ownS[0];
     const rightS = sharedS.length ? ownS[0] : ownS[1];
 
-    const nY = H >= 110 ? 4 : H >= 80 ? 3 : 2;
+    const nY = H >= 170 ? 6 : H >= 110 ? 5 : H >= 80 ? 3 : 2;
     const axis = (s: AreaSeries | undefined) => {
       if (!s) return undefined;
       const [lo, hi] = dom(s);
@@ -322,7 +322,7 @@ export class AreaChart extends Sized {
           }
           ${(right?.ticks ?? []).map(
             (v, i) =>
-              svg`<text x=${W - pad.r + 6} y=${yOf(right!.s)(v) + 3.5} text-anchor="start" class="axis" fill=${right!.s.color}>${right!.labels[i]}</text>`,
+              svg`${v === right!.lo ? nothing : svg`<line x1=${pad.l} x2=${W - pad.r} y1=${yOf(right!.s)(v)} y2=${yOf(right!.s)(v)} class="grid"/>`}<text x=${W - pad.r + 6} y=${yOf(right!.s)(v) + 3.5} text-anchor="start" class="axis" fill=${right!.s.color}>${right!.labels[i]}</text>`,
           )}
           ${minor.length < 100 ? minor.map((t) => svg`<line x1=${x(t)} x2=${x(t)} y1=${pad.t + plotH} y2=${pad.t + plotH + 4} class="minor"/>`) : nothing}
           ${tt.map(
@@ -502,7 +502,9 @@ export class AreaChart extends Sized {
         font-weight: 600;
       }
       .grid {
-        stroke: var(--grid-line);
+        stroke: var(--track);
+        stroke-width: 1;
+        opacity: 0.55;
         stroke-dasharray: 3 5;
       }
       .base {
@@ -747,7 +749,8 @@ export class BarChart extends Sized {
         font-family: var(--font-ui);
       }
       .grid {
-        stroke: var(--grid-line);
+        stroke: var(--track);
+        opacity: 0.55;
         stroke-dasharray: 3 5;
       }
       .base {
