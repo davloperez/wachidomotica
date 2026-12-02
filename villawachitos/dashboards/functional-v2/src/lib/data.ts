@@ -98,6 +98,29 @@ export function dailyChange(hass: HomeAssistant, ids: string[], days = 7): Promi
   });
 }
 
+/** Energía (u otro contador creciente) gastada en cada una de las últimas `hours` horas. */
+export function hourlyChange(
+  hass: HomeAssistant,
+  ids: string[],
+  hours = 24,
+): Promise<Record<string, Point[]>> {
+  return cached(`hchange:${hours}:${ids.join(",")}`, async () => {
+    const start = new Date();
+    start.setMinutes(0, 0, 0);
+    start.setHours(start.getHours() - (hours - 1));
+    const res = await hass.callWS<Record<string, (StatRow & { change?: number | null })[]>>({
+      type: "recorder/statistics_during_period",
+      start_time: start.toISOString(),
+      statistic_ids: ids,
+      period: "hour",
+      types: ["change"],
+    });
+    const out: Record<string, Point[]> = {};
+    for (const id of ids) out[id] = (res[id] ?? []).map((r) => [toMs(r.start), Math.max(0, r.change ?? 0)]);
+    return out;
+  });
+}
+
 export interface Span {
   from: number;
   to: number;

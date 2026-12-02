@@ -602,7 +602,10 @@ function mockWS(msg: Record<string, unknown>, states: Record<string, HassEntity>
         if (id.includes("lavadora_energy")) v = Math.random() < 0.4 ? 0 : 0.6 + Math.random() * 0.7;
         if (id.includes("heating_pump_electricity")) v = 0.7 + Math.random() * 0.9;
         if (id.includes("resistor_electricity")) v = Math.random() < 0.6 ? 0 : Math.random() * 0.6;
-        rows.push(day ? { start: t, state: v, change: v } : { start: t, mean: v });
+        // Lavadora por horas: una colada esta mañana (kWh de cada hora)
+        if (!day && id.includes("lavadora_energy"))
+          v = hour >= 9 && hour < 11 ? 0.35 + Math.random() * 0.4 : 0.002;
+        rows.push(day ? { start: t, state: v, change: v } : { start: t, mean: v, change: v });
       }
       out[id] = rows;
     }

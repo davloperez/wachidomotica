@@ -47,6 +47,7 @@ import { HVAC_ES, call, fmt, icon, isOn, isUnavailable, moreInfo, num, relTime, 
 import {
   attributeSeries,
   dailyChange,
+  hourlyChange,
   hourlyMeans,
   startOfToday,
   stateSpans,
@@ -231,6 +232,23 @@ function weekBars(kwh: Record<string, Point[]>, ids: string[]): Bar[] {
   }));
 }
 
+/**
+ * Barras de las últimas 24 horas (la actual, la última) con el consumo de cada hora en Wh (`hourlyChange`
+ * da kWh); solo se rotulan las 0, 6, 12 y 18 h para que quepan en una tarjeta estrecha.
+ */
+function dayBars(kwh: Point[]): Bar[] {
+  const now = new Date();
+  now.setMinutes(0, 0, 0);
+  const out: Bar[] = [];
+  for (let i = 23; i >= 0; i--) {
+    const t = now.getTime() - i * 3600_000;
+    const hour = new Date(t).getHours();
+    const v = kwh.find(([s]) => Math.abs(s - t) < 60_000)?.[1] ?? 0;
+    out.push({ label: hour % 6 === 0 ? `${hour}h` : "", values: [v * 1000], current: i === 0 });
+  }
+  return out;
+}
+
 /** Tarjeta de un dispositivo de la estancia; el contenido depende del tipo. */
 @customElement("fv2-device")
 export class DeviceCard extends LitElement {
@@ -293,7 +311,7 @@ export class DeviceCard extends LitElement {
     if (d.type === "waterheater") return this.loadWaterHeater(d.entity);
     if (d.type === "washer") {
       try {
-        this.series = await dailyChange(this.hass, [d.energy], 7);
+        this.series = await hourlyChange(this.hass, [d.energy], 24);
       } catch (err) {
         console.warn("[functional-v2] lavadora", err);
       }
@@ -345,6 +363,20 @@ export class DeviceCard extends LitElement {
     this.dispatchEvent(
       new CustomEvent("open-cameras", { detail: { entity, mode: "single" }, bubbles: true, composed: true }),
     );
+  }
+
+  /** Lavadora en marcha: ojo de buey con la ropa dando vueltas (más deprisa al centrifugar). */
+  private drum(spin: boolean): TemplateResult {
+    return html`<span class="drum ${spin ? "fast" : ""}" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <circle class="rim" cx="12" cy="12" r="10.5"></circle>
+        <g class="tumble">
+          <circle cx="12" cy="6.6" r="2.6"></circle>
+          <circle cx="7.4" cy="14.6" r="2.1"></circle>
+          <circle cx="16.4" cy="15" r="2.4"></circle>
+        </g>
+      </svg>
+    </span>`;
   }
 
   private confirm(key: string, action: () => void): void {
@@ -529,8 +561,8 @@ export class DeviceCard extends LitElement {
         const since = run?.last_changed ? new Date(run.last_changed) : undefined;
         const mins = since ? Math.round((Date.now() - since.getTime()) / 60_000) : undefined;
         const at = since?.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-        const bars = weekBars(this.series, [d.energy]);
-        const week = bars.reduce((sum, b) => sum + b.values[0], 0);
+        const bars = dayBars(this.series[d.energy] ?? []);
+        const total = bars.reduce((sum, b) => sum + b.values[0], 0) / 1000;
         return {
           entity: d.status,
           active: running,
@@ -538,6 +570,7 @@ export class DeviceCard extends LitElement {
           body: html`${
               running && mins !== undefined
                 ? html`<div class="chips">
+                    ${this.drum(status === "Centrifugando")}
                     <span class="pill info">En marcha desde las ${at}</span>
                     <span class="pill"
                       >${mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`}</span
@@ -547,9 +580,8 @@ export class DeviceCard extends LitElement {
                   ? html`<div class="chips"><span class="pill ok">Terminó a las ${at}</span></div>`
                   : nothing
             }
-            ${running ? html`<div class="wash-anim" aria-hidden="true"><i></i></div>` : nothing}
-            <span class="sub">Consumo · 7 días (${fmt(week, 1)} kWh)</span>
-            <fv2-bar-chart .bars=${bars} .colors=${["var(--sky)"]} .height=${70} unit="kWh"></fv2-bar-chart>`,
+            <span class="sub">Consumo por hora (Wh) · 24 h · ${fmt(total, 1)} kWh</span>
+            <fv2-bar-chart .bars=${bars} .colors=${["var(--sky)"]} .height=${56} unit="Wh"></fv2-bar-chart>`,
         };
       }
       case "waterheater":
@@ -1236,35 +1268,38 @@ export class DeviceCard extends LitElement {
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .wash-anim {
-        position: relative;
-        height: 6px;
-        margin-top: 10px;
-        border-radius: 3px;
-        overflow: hidden;
-        background: var(--track);
+      .drum {
+        display: inline-flex;
+        width: 30px;
+        height: 30px;
+        flex: none;
+        align-self: center;
       }
-      .wash-anim i {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        width: 40%;
-        border-radius: 3px;
-        background: var(--sky);
-        animation: wash-slide 1.8s ease-in-out infinite;
+      .drum svg {
+        width: 100%;
+        height: 100%;
       }
-      @keyframes wash-slide {
-        0% {
-          left: -40%;
-        }
-        100% {
-          left: 100%;
+      .drum .rim {
+        fill: var(--track);
+        stroke: var(--sky);
+        stroke-width: 2.4;
+      }
+      .drum .tumble {
+        fill: var(--sky);
+        transform-origin: 12px 12px;
+        animation: tumble 3s linear infinite;
+      }
+      .drum.fast .tumble {
+        animation-duration: 0.7s;
+      }
+      @keyframes tumble {
+        to {
+          transform: rotate(360deg);
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .wash-anim i {
+        .drum .tumble {
           animation: none;
-          width: 100%;
         }
       }
       .active .ico {
