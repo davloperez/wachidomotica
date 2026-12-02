@@ -55,6 +55,7 @@ import "./widgets/pump-sheet";
 import "./widgets/vacuum-sheet";
 import "./widgets/priority-alert";
 import "./widgets/camera-viewer";
+import { startAutoRefresh } from "./lib/refresh";
 
 /** El modo Editar solo existe con ratón y pantalla grande (nunca en las Shelly ni en el móvil). */
 const DESKTOP_MQ = "(min-width: 900px) and (hover: hover) and (pointer: fine)";
@@ -123,6 +124,7 @@ export class FunctionalDashboard extends LitElement {
   private readonly startView = this.panel.view;
   /** Tema «auto» según el sensor de luz del propio panel (solo paneles de pared) */
   private readonly lux = this.panel.lux ? new LuxTheme(this.panel.lux) : undefined;
+  private stopRefresh?: () => void;
   @state() private view = this.startView;
   @state() private sheet?: { entity: string; name: string };
   @state() private solarOpen = false;
@@ -174,6 +176,7 @@ export class FunctionalDashboard extends LitElement {
     this.mq = window.matchMedia(DESKTOP_MQ);
     this.mq.addEventListener("change", this.onMq);
     this.onMq();
+    this.stopRefresh = startAutoRefresh(() => this.hass);
     this.idleTimer = window.setInterval(() => {
       this.checkIdle();
       if (this.alerts.length) this.tick++;
@@ -190,6 +193,7 @@ export class FunctionalDashboard extends LitElement {
     this.fitTimers.forEach((t) => window.clearTimeout(t));
     this.mq?.removeEventListener("change", this.onMq);
     window.clearInterval(this.idleTimer);
+    this.stopRefresh?.();
   }
 
   protected firstUpdated(): void {

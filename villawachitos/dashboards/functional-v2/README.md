@@ -321,6 +321,16 @@ encima, a un gesto de scroll hacia arriba. En «Casa General» y en pantallas an
 }
 ```
 
+## Refresco automático
+
+- **Suave** (cada 5 min y al volver a ser visible la pestaña): vacía la caché de datos históricos, vuelve a pedir
+  gráficas y previsión del tiempo, y comprueba que el websocket con HA responde (`ping`). Si no responde en 8 s
+  (típico de un panel de pared con la conexión colgada, que deja los valores congelados), recarga la página.
+- **Duro** (cada 3 h): recarga la página para coger la última versión desplegada, también en los paneles Shelly.
+  Si hay alguien tocando la pantalla se espera a que pasen 30 s sin actividad.
+
+Código en [`src/lib/refresh.ts`](src/lib/refresh.ts).
+
 ## Desarrollo y despliegue
 
 | Tarea de VSCode                            | Qué hace                                                                                     |

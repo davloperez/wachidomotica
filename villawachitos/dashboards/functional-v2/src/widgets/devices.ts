@@ -53,6 +53,7 @@ import {
   type Point,
   type Span,
 } from "../lib/data";
+import { REFRESH_EVENT } from "../lib/refresh";
 import { ENERGY, FRIDGE, WATER_HEATER, type DeviceDef } from "../house/rooms";
 import { WH_MODES, WH_PUMP_ES, waterHeaterErrors, waterHeaterFault } from "../lib/water-heater";
 import type { Bar } from "../charts/charts";
@@ -251,9 +252,12 @@ export class DeviceCard extends LitElement {
   private loadTimer = 0;
   private tickTimer = 0;
 
+  private onRefresh = (): void => void this.load();
+
   connectedCallback(): void {
     super.connectedCallback();
     this.loadTimer = window.setInterval(() => this.load(), 5 * 60_000);
+    window.addEventListener(REFRESH_EVENT, this.onRefresh);
     // La cuenta atrás de la próxima dosificación se refresca cada 20 s
     this.tickTimer = window.setInterval(() => {
       if (this.def?.type === "switch" && this.def.dose) this.requestUpdate();
@@ -262,6 +266,7 @@ export class DeviceCard extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.removeEventListener(REFRESH_EVENT, this.onRefresh);
     window.clearInterval(this.loadTimer);
     window.clearInterval(this.tickTimer);
     window.clearTimeout(this.armTimer);

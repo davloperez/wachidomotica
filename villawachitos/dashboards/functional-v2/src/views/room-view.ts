@@ -19,6 +19,7 @@ import type { DashboardConfig, HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
 import { WEATHER_ES, call, callLights, fmt, icon, isDimmable, isOn, moreInfo, num, st } from "../lib/ha";
 import { hourlyMeans, startOfToday, stateSpans, type Point, type Span } from "../lib/data";
+import { REFRESH_EVENT } from "../lib/refresh";
 import { lampKind, type DeviceDef, type RoomDef } from "../house/rooms";
 import { deviceKey, itemActive, itemAlert, roomExtras, rowState, type LayerItem } from "../house/layers";
 import { WEATHER_ICON } from "./home-view";
@@ -48,10 +49,14 @@ export class RoomView extends LitElement {
     this.now = new Date();
     this.clockTimer = window.setInterval(() => (this.now = new Date()), 20_000);
     this.timer = window.setInterval(() => this.load(), 5 * 60_000);
+    window.addEventListener(REFRESH_EVENT, this.onRefresh);
   }
+
+  private onRefresh = (): void => void this.load();
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.removeEventListener(REFRESH_EVENT, this.onRefresh);
     window.clearInterval(this.timer);
     window.clearInterval(this.clockTimer);
   }

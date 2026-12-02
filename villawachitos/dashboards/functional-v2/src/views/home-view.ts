@@ -51,6 +51,7 @@ import {
 import "../widgets/cam-thumb";
 import { allCameras, camAlert } from "../lib/cameras";
 import { dailyTotals, hourlyMeans, type Point } from "../lib/data";
+import { REFRESH_EVENT } from "../lib/refresh";
 import { computeAlerts, roomName } from "../lib/alerts";
 import { ALL_OFF_SCRIPT, ENERGY, ROOMS_DEF } from "../house/rooms";
 import { subscribeForecast, type Forecast } from "../lib/weather";
@@ -117,14 +118,23 @@ export class HomeView extends LitElement {
       }, 1_000),
       window.setInterval(() => this.load(), 10 * 60_000),
     ];
+    window.addEventListener(REFRESH_EVENT, this.onRefresh);
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.removeEventListener(REFRESH_EVENT, this.onRefresh);
     this.timers.forEach((t) => window.clearInterval(t));
     this.forecastOff.forEach((off) => off());
     this.forecastOff = [];
   }
+
+  private onRefresh = (): void => {
+    void this.load();
+    this.forecastOff.forEach((off) => off());
+    this.forecastOff = [];
+    void this.subscribeWeather();
+  };
 
   /** Suscripción a la previsión diaria y por horas de la entidad `weather` (se renueva sola). */
   private async subscribeWeather(): Promise<void> {

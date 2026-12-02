@@ -16,6 +16,11 @@ interface StatRow {
 const cache = new Map<string, { at: number; data: unknown }>();
 const TTL = 5 * 60_000;
 
+/** Descarta los datos cacheados (refresco suave). */
+export function clearDataCache(): void {
+  cache.clear();
+}
+
 async function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL) return hit.data as T;
