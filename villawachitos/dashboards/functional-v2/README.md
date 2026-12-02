@@ -229,6 +229,8 @@ miden temperatura ni humedad: la de cada estancia sale de sus sensores propios, 
 dispositivos; y las capas Luces, Persianas, Clima, Energía, Electrodomésticos, Seguridad y
 Multimedia. Todas las vistas de estancia llevan la hora arriba a la derecha, junto al nombre. Las hojas de detalle (luz, instalación solar, depuradora) ocupan toda la pantalla con fondo opaco.
 
+**Gráficas.** Eje vertical con valores redondos a la izquierda (y a la derecha para las series con escala propia, p. ej. la batería en %) y marcas de hora cada 1, 2, 3, 4, 6 o 12 h según el ancho. Al pasar el ratón o tocar una gráfica sale un globo con la hora y el valor de cada serie; en las barras (30 días, depuradora, bomba de calor), con la fecha y los valores. En «Últimas 24 horas» de la instalación solar: Solar (ámbar), Consumo (azul), De la red (lila, discontinua: lo que se compra a la red) y Batería (verde, eje derecho).
+
 Estancias y dispositivos: [`src/house/rooms.ts`](src/house/rooms.ts); capas: [`src/house/layers.ts`](src/house/layers.ts)
 (un dispositivo nuevo se añade ahí).
 

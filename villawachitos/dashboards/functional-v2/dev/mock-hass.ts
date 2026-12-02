@@ -590,6 +590,8 @@ function mockWS(msg: Record<string, unknown>, states: Record<string, HassEntity>
         let v: number;
         if (day) v = id.includes("pv") ? 18 + Math.random() * 10 : 9 + Math.random() * 6;
         else if (id.includes("state_of_charge")) v = 40 + 45 * sun + i * 0.3;
+        else if (id.includes("grid_power"))
+          v = sun > 0.2 ? 1.2 * sun : -(0.3 + 0.5 * Math.abs(Math.sin(i / 2)));
         else if (id.includes("pv")) v = 5.2 * sun;
         else if (id.includes("load_power")) v = 0.45 + 0.6 * Math.abs(Math.sin(i / 3));
         else if (id.includes("humedad")) v = 50 + 6 * Math.cos(i / 4);

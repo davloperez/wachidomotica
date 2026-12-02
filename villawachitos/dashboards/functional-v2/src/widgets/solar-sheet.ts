@@ -234,7 +234,7 @@ export class SolarSheet extends LitElement {
     const s = ENERGY.sensors;
     try {
       const [hours, days] = await Promise.all([
-        hourlyMeans(h, [s.pv, s.load, s.soc], 24),
+        hourlyMeans(h, [s.pv, s.load, s.soc, s.grid], 24),
         dailyTotals(h, [DAY.pv, DAY.load], DAYS_SHOWN),
       ]);
       this.hours = hours;
@@ -269,18 +269,21 @@ export class SolarSheet extends LitElement {
     const today = new Date().toDateString();
     const pvDays = this.days[DAY.pv] ?? [];
     const loadDays = this.days[DAY.load] ?? [];
-    const bars: Bar[] = pvDays.map(([t, v], i) => {
+    const bars: Bar[] = pvDays.map(([t, v]) => {
       const date = new Date(t);
       const isToday = date.toDateString() === today;
       const l = loadDays.find(([lt]) => new Date(lt).toDateString() === date.toDateString())?.[1] ?? 0;
       return {
-        label: i % 5 === 0 || isToday ? String(date.getDate()) : "",
+        label: String(date.getDate()),
+        title: date.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }),
         values: [isToday ? (d(DAY.pv) ?? v) : v, isToday ? (d(DAY.load) ?? l) : l],
         current: isToday,
       };
     });
     const sum = (i: number) => bars.reduce((acc, b) => acc + b.values[i], 0);
     const best = bars.reduce((m, b) => Math.max(m, b.values[0]), 0);
+
+    const gridImport: Point[] = (this.hours[s.grid] ?? []).map(([t, v]) => [t, Math.max(0, -v)]);
 
     return html`
       <div class="scrim" @click=${this.close}></div>
@@ -313,10 +316,10 @@ export class SolarSheet extends LitElement {
             <span class="sub">Hoy</span>
             <div class="stats three">
               ${this.stat("Producido", fmt(d(DAY.pv), 1), "kWh", "var(--amber)")}
-              ${this.stat("Consumido", fmt(d(DAY.load), 1), "kWh", "var(--terracotta)")}
+              ${this.stat("Consumido", fmt(d(DAY.load), 1), "kWh", "var(--sky)")}
               ${this.stat("Autosuficiencia", selfToday !== undefined ? `${selfToday} %` : "—", "sin red")}
-              ${this.stat("Vertido", fmt(d(DAY.export), 1), "kWh a la red", "var(--lilac)")}
-              ${this.stat("Comprado", fmt(d(DAY.import), 1), "kWh de la red", "var(--sky)")}
+              ${this.stat("Vertido", fmt(d(DAY.export), 1), "kWh a la red", "var(--terracotta)")}
+              ${this.stat("Comprado", fmt(d(DAY.import), 1), "kWh de la red", "var(--lilac)")}
               ${this.stat("Batería", `${fmt(d(DAY.charge), 1)} / ${fmt(d(DAY.discharge), 1)}`, "kWh carga / descarga", "var(--sage)")}
             </div>
           </div>
@@ -324,11 +327,19 @@ export class SolarSheet extends LitElement {
           <div class="panel wide">
             <span class="sub">Últimas 24 horas</span>
             <fv2-area-chart
-              .height=${130}
+              .height=${190}
               .digits=${1}
               .series=${[
                 { data: this.hours[s.pv] ?? [], color: "var(--amber)", unit: " kW", label: "Solar" },
-                { data: this.hours[s.load] ?? [], color: "var(--terracotta)", unit: " kW", label: "Consumo" },
+                { data: this.hours[s.load] ?? [], color: "var(--sky)", unit: " kW", label: "Consumo" },
+                // El sensor de red es positivo al verter y negativo al importar: aquí solo lo que se compra
+                {
+                  data: gridImport,
+                  color: "var(--lilac)",
+                  unit: " kW",
+                  label: "De la red",
+                  dash: "7 5",
+                },
                 {
                   data: this.hours[s.soc] ?? [],
                   color: "var(--sage)",
@@ -345,14 +356,15 @@ export class SolarSheet extends LitElement {
               <span class="sub">Últimos ${DAYS_SHOWN} días</span>
               <span class="legend">
                 <span><i style="background:var(--amber)"></i>Solar ${fmt(sum(0), 0)} kWh</span>
-                <span><i style="background:var(--terracotta)"></i>Consumo ${fmt(sum(1), 0)} kWh</span>
+                <span><i style="background:var(--sky)"></i>Consumo ${fmt(sum(1), 0)} kWh</span>
                 ${best ? html`<span class="muted">Mejor día ${fmt(best, 1)} kWh</span>` : nothing}
               </span>
             </div>
             <fv2-bar-chart
               .bars=${bars}
-              .colors=${["var(--amber)", "var(--terracotta)"]}
-              .height=${130}
+              .colors=${["var(--amber)", "var(--sky)"]}
+              .names=${["Solar", "Consumo"]}
+              .height=${170}
               unit="kWh"
             ></fv2-bar-chart>
           </div>
@@ -361,10 +373,10 @@ export class SolarSheet extends LitElement {
             <span class="sub">Desde la puesta en marcha</span>
             <div class="stats three">
               ${this.stat("Producido", fmt(d(TOTAL.pv), 0), "kWh", "var(--amber)")}
-              ${this.stat("Consumido", fmt(d(TOTAL.load), 0), "kWh", "var(--terracotta)")}
+              ${this.stat("Consumido", fmt(d(TOTAL.load), 0), "kWh", "var(--sky)")}
               ${this.stat("Autosuficiencia", selfTotal !== undefined ? `${selfTotal} %` : "—", "sin red")}
-              ${this.stat("Vertido", fmt(d(TOTAL.export), 0), "kWh", "var(--lilac)")}
-              ${this.stat("Comprado", fmt(d(TOTAL.import), 0), "kWh", "var(--sky)")}
+              ${this.stat("Vertido", fmt(d(TOTAL.export), 0), "kWh", "var(--terracotta)")}
+              ${this.stat("Comprado", fmt(d(TOTAL.import), 0), "kWh", "var(--lilac)")}
               ${this.stat("Ciclos", fmt(cycles, 1), "de batería", "var(--sage)")}
             </div>
           </div>
