@@ -65,7 +65,7 @@ export const SMOKE = {
 };
 
 /** Cuánto dura en pantalla la alerta del timbre si nadie la toca */
-export const RING_MS = 2 * 60_000;
+export const RING_MS = 30_000;
 
 export type PriorityKind = "doorbell" | "leak" | "smoke";
 
@@ -84,7 +84,7 @@ const STORE = "fv2-dismissed-alerts";
 /** Sigue el estado de las entidades y decide qué alertas están activas. */
 export class PriorityWatcher {
   private lastEvent?: string;
-  private ring?: { key: string; at: number };
+  private ring?: { key: string; at: number; lock?: string };
   private dismissed = new Set<string>();
 
   constructor() {
@@ -117,6 +117,7 @@ export class PriorityWatcher {
         out.push({ kind: "smoke", key, since: Date.parse(smoke.last_changed) || now });
     }
 
+    const lockMark = () => st(hass, DOORBELL.lock)?.last_changed;
     // Timbre: un cambio del evento (o el sensor a "on") arranca la alerta
     const ev = st(hass, DOORBELL.event)?.state;
     const valid = (s?: string) => !!s && Number.isFinite(Date.parse(s));
@@ -124,12 +125,21 @@ export class PriorityWatcher {
       const at = Date.parse(ev!);
       // Al cargar el panel solo cuenta si el timbrazo es de hace un momento
       if (this.lastEvent !== undefined || now - at < 45_000)
-        this.ring = { key: `ring:${ev}`, at: Math.min(at, now) };
+        this.ring = { key: `ring:${ev}`, at: Math.min(at, now), lock: lockMark() };
       this.lastEvent = ev;
     } else if (this.lastEvent === undefined) this.lastEvent = ev ?? "";
     const bin = st(hass, DOORBELL.ringing);
     if (bin?.state === "on" && (!this.ring || now - this.ring.at > 60_000))
-      this.ring = { key: `ring:${bin.last_changed}`, at: now };
+      this.ring = { key: `ring:${bin.last_changed}`, at: now, lock: lockMark() };
+    // Si la puerta se abre (desde aquí, el móvil o donde sea) la alerta sobra
+    const lock = st(hass, DOORBELL.lock);
+    if (
+      this.ring &&
+      lock &&
+      lock.last_changed !== this.ring.lock &&
+      ["unlocked", "unlocking", "open", "opening"].includes(lock.state)
+    )
+      this.dismissed.add(this.ring.key);
     if (this.ring && now - this.ring.at < RING_MS && !this.dismissed.has(this.ring.key))
       out.push({ kind: "doorbell", key: this.ring.key, since: this.ring.at });
 

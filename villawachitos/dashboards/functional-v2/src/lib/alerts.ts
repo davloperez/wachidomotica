@@ -468,7 +468,7 @@ export const ALERT_RULES: AlertRule[] = [
     group: "A pantalla completa",
     levels: ["warn"],
     title: "Llaman a la puerta",
-    when: "Suena el timbre del portero: tarjeta a pantalla completa durante 2 min o hasta descartarla",
+    when: "Suena el timbre del portero: tarjeta a pantalla completa durante 30 s, hasta descartarla o hasta que se abra la puerta",
     fullscreen: true,
     entities: () => [DOORBELL.event, DOORBELL.ringing],
     check: (c) =>
