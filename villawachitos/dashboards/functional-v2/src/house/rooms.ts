@@ -87,7 +87,16 @@ export type DeviceDef =
       rinse: string;
     }
   | { type: "airfryer"; name: string; status: string; temperature: string; remaining: string }
-  | { type: "washer"; name: string; entity: string; power: string; status: string; running: string }
+  | {
+      type: "washer";
+      name: string;
+      entity: string;
+      power: string;
+      /** Energía acumulada (kWh), para el consumo diario */
+      energy: string;
+      status: string;
+      running: string;
+    }
   /** Termo de ACS: sus sensores, en `WATER_HEATER` */
   | { type: "waterheater"; name: string; entity: string }
   | {
@@ -106,6 +115,8 @@ export type DeviceDef =
       entity: string;
       power?: string;
       icon?: string;
+      /** Nota bajo el estado: p. ej. qué estancias comparten el mismo interruptor */
+      note?: string;
       /** Enchufe que dosifica de forma periódica (ambientador): script de descarga, temporizador, intervalo y automatización */
       dose?: { script: string; timer: string; interval: string; auto: string; hours?: string };
     }
@@ -169,6 +180,18 @@ const BATHROOM_SCENES = (niche: string, mirror: string): NonNullable<RoomDef["sc
 });
 
 const rectOf = (name: string): Rect[] => ROOMS.filter((r) => r.name === name).map((r) => r.rect);
+
+/**
+ * Ventilación forzada: un único extractor para el lavadero y los dos baños. Sale en las tres estancias,
+ * y encenderla o apagarla desde cualquiera de ellas la cambia en todas.
+ */
+const VENTILATION: DeviceDef = {
+  type: "switch",
+  name: "Ventilación forzada",
+  entity: "switch.interruptor_ventilacion_forzada",
+  power: "sensor.interruptor_ventilacion_forzada_power_a",
+  note: "Lavadero, baño 1 y baño 2 a la vez",
+};
 
 export const ROOMS_DEF: RoomDef[] = [
   {
@@ -283,6 +306,7 @@ export const ROOMS_DEF: RoomDef[] = [
         name: "Lavadora",
         entity: WASHER.switch,
         power: WASHER.power,
+        energy: WASHER.energy,
         status: WASHER.status,
         running: WASHER.running,
       },
@@ -296,12 +320,7 @@ export const ROOMS_DEF: RoomDef[] = [
         clean: "binary_sensor.lavadero_arenero_neakasa_m1_needs_cleaning",
         full: "binary_sensor.lavadero_arenero_neakasa_m1_waste_bucket_full",
       },
-      {
-        type: "switch",
-        name: "Ventilación forzada",
-        entity: "switch.interruptor_ventilacion_forzada",
-        power: "sensor.interruptor_ventilacion_forzada_power_a",
-      },
+      VENTILATION,
     ],
     leaks: ["binary_sensor.sensor_agua_lavadero_water_leak"],
   },
@@ -384,6 +403,8 @@ export const ROOMS_DEF: RoomDef[] = [
         entity: "switch.esp_bano_2_luz_toallero_bano_2",
         mode: "input_select.modo_de_toalleros_bano_2",
       },
+
+      VENTILATION,
     ],
   },
   {
@@ -492,6 +513,8 @@ export const ROOMS_DEF: RoomDef[] = [
         entity: "switch.bano_1_bano_1_luz_toallero_bano_1",
         mode: "input_select.modo_de_toalleros_bano_1",
       },
+
+      VENTILATION,
     ],
   },
   {

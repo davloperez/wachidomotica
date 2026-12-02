@@ -112,7 +112,15 @@ cerrar y los de posición rápida 0, 25, 50, 75 y 100 %.
 ## Lavadora
 
 La tarjeta de la lavadora es solo informativa (no se puede apagar su enchufe desde el dashboard): muestra el estado,
-la potencia, desde cuándo está en marcha y una barra animada mientras funciona.
+la potencia, desde cuándo está en marcha y una barra animada mientras funciona. Debajo, una gráfica pequeña con el
+consumo de cada uno de los últimos 7 días (diferencia diaria de `sensor.enchufe_lavadora_energy`) y su total.
+
+## Ventilación forzada
+
+Un solo extractor (`switch.interruptor_ventilacion_forzada`) ventila a la vez el **Lavadero**, el **Baño 1** y el
+**Baño 2**, así que su tarjeta y su marcador salen en las tres estancias (y tres veces en la capa Energía). Encenderla o
+apagarla desde cualquiera de ellas la cambia en todas; la tarjeta lo recuerda con la nota «Lavadero, baño 1 y baño 2 a
+la vez». En el modo «Editar» cada estancia mueve su propio marcador (`…@bano_1`, `…@bano_2`).
 
 ## Árbol de Navidad
 

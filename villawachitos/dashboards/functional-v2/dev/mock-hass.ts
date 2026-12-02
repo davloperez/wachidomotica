@@ -242,6 +242,7 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
   set("sensor.cocina_air_fryer_time_remaining", "0");
   set("switch.enchufe_lavadora", "on");
   set("sensor.enchufe_lavadora_power", "412");
+  set("sensor.enchufe_lavadora_energy", "167.3", { unit_of_measurement: "kWh" });
   set("sensor.lavadora_estado", "Centrifugando");
   set("binary_sensor.lavadora_en_marcha", "on", { device_class: "running" });
   // Termo de ACS (Ariston NET)
@@ -597,6 +598,8 @@ function mockWS(msg: Record<string, unknown>, states: Record<string, HassEntity>
         else if (id.includes("power")) v = hour >= 10 && hour < 16 ? 740 : 0;
         else v = 21 + 3.5 * sun + Math.random() * 0.3;
         if (id.includes("_energy")) v = 1.2 + Math.random() * 0.8;
+        // Lavadora: no todos los días hay colada
+        if (id.includes("lavadora_energy")) v = Math.random() < 0.4 ? 0 : 0.6 + Math.random() * 0.7;
         if (id.includes("heating_pump_electricity")) v = 0.7 + Math.random() * 0.9;
         if (id.includes("resistor_electricity")) v = Math.random() < 0.6 ? 0 : Math.random() * 0.6;
         rows.push(day ? { start: t, state: v, change: v } : { start: t, mean: v });

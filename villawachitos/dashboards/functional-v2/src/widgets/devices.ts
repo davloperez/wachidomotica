@@ -212,6 +212,24 @@ const DISH_ES: Record<string, string> = {
   unavailable: "Sin conexión",
 };
 
+/** Barras de los últimos 7 días (hoy, la última) con el consumo diario de cada sensor (`dailyChange`). */
+function weekBars(kwh: Record<string, Point[]>, ids: string[]): Bar[] {
+  const days: Date[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - i);
+    days.push(d);
+  }
+  const dayKwh = (id: string, d: Date) =>
+    kwh[id]?.find(([t]) => new Date(t).toDateString() === d.toDateString())?.[1] ?? 0;
+  return days.map((d, i) => ({
+    label: d.toLocaleDateString("es-ES", { weekday: "narrow" }),
+    values: ids.map((id) => dayKwh(id, d)),
+    current: i === days.length - 1,
+  }));
+}
+
 /** Tarjeta de un dispositivo de la estancia; el contenido depende del tipo. */
 @customElement("fv2-device")
 export class DeviceCard extends LitElement {
@@ -268,6 +286,14 @@ export class DeviceCard extends LitElement {
     const d = this.def;
     if (!this.hass || !d) return;
     if (d.type === "waterheater") return this.loadWaterHeater(d.entity);
+    if (d.type === "washer") {
+      try {
+        this.series = await dailyChange(this.hass, [d.energy], 7);
+      } catch (err) {
+        console.warn("[functional-v2] lavadora", err);
+      }
+      return;
+    }
     const ids =
       d.type === "fridge"
         ? [FRIDGE.sensors.fridge, FRIDGE.sensors.freezer]
@@ -498,23 +524,27 @@ export class DeviceCard extends LitElement {
         const since = run?.last_changed ? new Date(run.last_changed) : undefined;
         const mins = since ? Math.round((Date.now() - since.getTime()) / 60_000) : undefined;
         const at = since?.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+        const bars = weekBars(this.series, [d.energy]);
+        const week = bars.reduce((sum, b) => sum + b.values[0], 0);
         return {
           entity: d.status,
           active: running,
           status: `${status && !isUnavailable(st(h, d.status)) ? status : on ? "En espera" : "Enchufe apagado"}${running ? ` · ${fmt(p, 0)} W` : ""}`,
           body: html`${
-            running && mins !== undefined
-              ? html`<div class="chips">
-                  <span class="pill info">En marcha desde las ${at}</span>
-                  <span class="pill"
-                    >${mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`}</span
-                  >
-                </div>`
-              : status === "Terminada" && at
-                ? html`<div class="chips"><span class="pill ok">Terminó a las ${at}</span></div>`
-                : nothing
-          }
-          ${running ? html`<div class="wash-anim" aria-hidden="true"><i></i></div>` : nothing}`,
+              running && mins !== undefined
+                ? html`<div class="chips">
+                    <span class="pill info">En marcha desde las ${at}</span>
+                    <span class="pill"
+                      >${mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`}</span
+                    >
+                  </div>`
+                : status === "Terminada" && at
+                  ? html`<div class="chips"><span class="pill ok">Terminó a las ${at}</span></div>`
+                  : nothing
+            }
+            ${running ? html`<div class="wash-anim" aria-hidden="true"><i></i></div>` : nothing}
+            <span class="sub">Consumo · 7 días (${fmt(week, 1)} kWh)</span>
+            <fv2-bar-chart .bars=${bars} .colors=${["var(--sky)"]} .height=${70} unit="kWh"></fv2-bar-chart>`,
         };
       }
       case "waterheater":
@@ -581,7 +611,8 @@ export class DeviceCard extends LitElement {
           entity: d.entity,
           active: on,
           status: `${on ? "Encendido" : "Apagado"}${p !== undefined ? ` · ${fmt(p, 0)} W` : ""}`,
-          body: html`<div class="line-ctl">
+          body: html`${d.note ? html`<div class="chips"><span class="pill">${d.note}</span></div>` : nothing}
+            <div class="line-ctl">
               <span class="muted">${isUnavailable(st(h, d.entity)) ? "Sin conexión" : "Encendido"}</span>
               <button
                 class="toggle ${on ? "on" : ""}"
@@ -910,20 +941,7 @@ export class DeviceCard extends LitElement {
       call(h, "water_heater", "set_temperature", { entity_id: entity, temperature: v });
     };
     // Últimos 7 días de consumo: bomba de calor y resistencia
-    const days: Date[] = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      d.setDate(d.getDate() - i);
-      days.push(d);
-    }
-    const dayKwh = (id: string, d: Date) =>
-      this.wh.kwh[id]?.find(([t]) => new Date(t).toDateString() === d.toDateString())?.[1] ?? 0;
-    const bars: Bar[] = days.map((d, i) => ({
-      label: d.toLocaleDateString("es-ES", { weekday: "narrow" }),
-      values: [dayKwh(s.pumpKwh, d), dayKwh(s.resistorKwh, d)],
-      current: i === days.length - 1,
-    }));
+    const bars = weekBars(this.wh.kwh, [s.pumpKwh, s.resistorKwh]);
     const weekKwh = bars.reduce((sum, b) => sum + b.values[0] + b.values[1], 0);
     const status = offline
       ? "Sin conexión"

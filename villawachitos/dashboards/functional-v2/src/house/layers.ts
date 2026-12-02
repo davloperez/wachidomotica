@@ -176,6 +176,9 @@ export function deviceKey(d: DeviceDef): string {
 /** Todos los elementos de una capa, en el orden de las estancias. */
 export function layerItems(layer: LayerId): LayerItem[] {
   const out: LayerItem[] = [];
+  // Dispositivos compartidos por varias estancias (la ventilación forzada): la primera estancia se queda
+  // la clave de siempre y las demás la llevan con `@estancia`, para tener cada una su marcador
+  const devKeys = new Set<string>();
   for (const room of ROOMS_DEF) {
     const c = roomCenter(room);
     // Lo que no tiene sitio en el plano se reparte en círculo alrededor del centro de la estancia
@@ -292,7 +295,16 @@ export function layerItems(layer: LayerId): LayerItem[] {
         d.type === "tv"
           ? ([TV.at[0], TV.lift + TV.height / 2, TV.at[1]] as [number, number, number])
           : spot(ent, deviceSpot(d));
-      out.push({ key: `${d.type}:${ent ?? d.name}`, room, name: d.name, kind: "device", device: d, pos });
+      const key = deviceKey(d);
+      out.push({
+        key: devKeys.has(key) ? `${key}@${room.id}` : key,
+        room,
+        name: d.name,
+        kind: "device",
+        device: d,
+        pos,
+      });
+      devKeys.add(key);
     }
 
     if (layer === "multimedia")

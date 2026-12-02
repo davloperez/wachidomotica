@@ -617,6 +617,8 @@ export const FRIDGE = {
 export const WASHER = {
   switch: "switch.enchufe_lavadora",
   power: "sensor.enchufe_lavadora_power",
+  /** Energía acumulada del enchufe (kWh): consumo de cada día */
+  energy: "sensor.enchufe_lavadora_energy",
   /** Estado en español calculado a partir del consumo (helpers de plantilla de Home Assistant) */
   status: "sensor.lavadora_estado",
   running: "binary_sensor.lavadora_en_marcha",
