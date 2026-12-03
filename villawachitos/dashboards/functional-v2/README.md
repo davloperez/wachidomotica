@@ -123,6 +123,10 @@ Un solo extractor (`switch.interruptor_ventilacion_forzada`) ventila a la vez el
 apagarla desde cualquiera de ellas la cambia en todas; la tarjeta lo recuerda con la nota «Lavadero, baño 1 y baño 2 a
 la vez». En el modo «Editar» cada estancia mueve su propio marcador (`…@bano_1`, `…@bano_2`).
 
+Se gobierna con la automatización de HA «Encendido y apagado automático de ventilación forzada»: se enciende 15 min
+al detectar presencia en cualquiera de los dos baños (y sigue mientras haya alguien, con tope de 2 h) y 30 min si
+lleva 8 h sin encenderse.
+
 ## Árbol de Navidad
 
 El enchufe inteligente del árbol (`switch.t34_smart_plug_interruptor_1`) está en el **Salón** como una luz más, en la
