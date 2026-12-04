@@ -78,6 +78,13 @@ piscina, suelos de cada estancia, muros con sus puertas y ventanas, muebles, val
 | Estancia | Todas sus luces (tocar enciende/apaga, mantener pulsado abre el detalle; las tiras WLED se encienden en modo Ambiente) y todos sus dispositivos, persianas y sensores. Solo se rotula lo encendido o con aviso; tocar un marcador lleva a su tarjeta y la resalta |
 | Capa     | Todo lo de la capa en la casa (con muchos elementos, puntos más pequeños y, de lejos, solo se rotula lo activo)                                                                                                                                                   |
 
+### Apagar la pantalla del panel
+
+En la cabecera de cada estancia que tiene un Shelly Wall Display (todas las de la tabla de paneles), arriba a la
+derecha, el botón **Apagar pantalla** (icono de monitor tachado) apaga la pantalla de ese Shelly (`button.*_apagar_la_pantalla`,
+ver `SCREEN_OFF` en `src/lib/panels.ts`). Funciona desde cualquier dashboard. El encendido automático de las
+pantallas (automación de HA según `schedule.horario_pantallas_shelly`) se hace **1 hora después** de que empiece el horario.
+
 ### Tiras WLED
 
 Las tres tiras WLED (cortineros del salón, oficina 1 y oficina 2) no llevan deslizador de intensidad sino cuatro

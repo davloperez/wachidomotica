@@ -54,6 +54,22 @@ export const PANELS: Record<string, PanelDef> = {
 };
 
 /**
+ * Botón de HA que apaga la pantalla del Shelly Wall Display de cada estancia (`id` de `house/rooms.ts`).
+ * La cabecera de la estancia muestra con él el botón «Apagar pantalla». Las estancias sin panel no salen.
+ */
+export const SCREEN_OFF: Record<string, string> = {
+  salon: "button.shellywalldisplay_0205030bbdd8_apagar_la_pantalla",
+  cocina: "button.cocina_shelly_cocina_apagar_la_pantalla",
+  oficina_1: "button.oficina_1_shellywalldisplay_oficina1_apagar_la_pantalla",
+  oficina_2: "button.oficina_2_shellywalldisplay_oficina2_apagar_la_pantalla",
+  bano_1: "button.bano_1_shelly_bano_1_apagar_la_pantalla",
+  bano_2: "button.bano_2_shelly_bano_2_apagar_la_pantalla",
+  dormitorio_1: "button.dormitorio_1_shelly_dormitorio_1_apagar_la_pantalla",
+  dormitorio_2: "button.dormitorio_2_shelly_dormitorio_2_apagar_la_pantalla",
+  dormitorio_3: "button.dormitorio_3_shelly_dormitorio_3_apagar_la_pantalla",
+};
+
+/**
  * Panel según la URL actual. En desarrollo (o para probar) `?panel=<url_path>` simula estar en ese
  * dashboard, p. ej. `/dev/index.html?mock&panel=shelly-x2i-oficina-1`.
  */

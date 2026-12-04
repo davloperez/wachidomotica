@@ -10,6 +10,7 @@ import {
   mdiBlindsHorizontal,
   mdiCurtains,
   mdiLightbulbGroupOutline,
+  mdiMonitorOff,
   mdiShieldHomeOutline,
   mdiThermometer,
   mdiWashingMachine,
@@ -20,6 +21,7 @@ import { shared } from "../styles/tokens";
 import { WEATHER_ES, call, callLights, fmt, icon, isDimmable, isOn, moreInfo, num, st } from "../lib/ha";
 import { hourlyMeans, startOfToday, stateSpans, type Point, type Span } from "../lib/data";
 import { REFRESH_EVENT } from "../lib/refresh";
+import { SCREEN_OFF } from "../lib/panels";
 import { lampKind, type DeviceDef, type RoomDef } from "../house/rooms";
 import { deviceKey, itemActive, itemAlert, roomExtras, rowState, type LayerItem } from "../house/layers";
 import { WEATHER_ICON } from "./home-view";
@@ -195,6 +197,16 @@ export class RoomView extends LitElement {
         <b class="clock num"
           >${this.now.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</b
         >
+        ${SCREEN_OFF[r.id]
+          ? html`<button
+              class="round screen-off"
+              title="Apagar la pantalla de esta estancia"
+              aria-label="Apagar pantalla"
+              @click=${() => call(h, "button", "press", { entity_id: SCREEN_OFF[r.id] })}
+            >
+              ${icon(mdiMonitorOff)}
+            </button>`
+          : nothing}
       </header>
 
       <div class="col">
@@ -558,6 +570,14 @@ export class RoomView extends LitElement {
         animation: rise 320ms var(--ease) both;
       }
       .back {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: var(--glass);
+        border: 1px solid var(--glass-border);
+      }
+      .screen-off {
+        flex: none;
         width: 52px;
         height: 52px;
         border-radius: 50%;
