@@ -250,8 +250,12 @@ Estancias y dispositivos: [`src/house/rooms.ts`](src/house/rooms.ts); capas: [`s
 de la estancia y con cifras grandes, para leerla de lejos en la Shelly de cada una (`climateFirst` en `rooms.ts`). El
 Baño 1 y el Baño 2 además muestran su movimiento y su luz ambiente (tarjeta _Movimiento y luz_).
 
-**Previsión**: bajo el saludo, las próximas horas de hoy y los siguientes 5 días (mínima, máxima y probabilidad de
-lluvia) de la entidad `weather` configurada, que usa las coordenadas de la casa. Se lee con `weather/subscribe_forecast`, así que la entidad debe soportar previsión diaria y por horas.
+**Previsión**: bajo el saludo, dos gráficas de barras de la entidad `weather` configurada (usa las coordenadas de la casa):
+
+- **Hoy, hora a hora (0–23 h)**: cada barra llega hasta la temperatura de esa hora y está apilada en dos tramos (azul hasta la mínima del día, cálido de la mínima a la temperatura). Se rotulan en grande la máxima y la mínima del día y la temperatura actual (barra con contorno); las horas pasadas salen apagadas. Si la previsión solo trae un dato cada 3 h (o faltan las horas ya pasadas), las horas intermedias se **estiman**: interpolación suave entre datos y, en los extremos del día, una curva diurna ajustada a la mínima y máxima. Tocar una barra muestra hora, temperatura, tiempo, lluvia y si es estimada. La gráfica tiene eje vertical con valores y líneas horizontales discretas; bajo ella, un icono cada 3 h con la probabilidad de lluvia.
+- **Siguientes 5 días**: una columna delimitada por día (nombre y número, icono, probabilidad de lluvia) con la barra apilada mínima + (máxima − mínima) y ambos valores rotulados.
+
+Los **iconos del tiempo son animados** (sol que gira, luna con estrellas, nubes que se desplazan, lluvia y nieve que caen, relámpagos, niebla y viento); solo animan `transform`/`opacity` y se paran con «reducir movimiento». Se usan también en el saludo y en el exterior. Se lee con `weather/subscribe_forecast`, así que la entidad debe soportar previsión diaria y por horas.
 
 **Todos los avisos**: el botón _Ver todos los avisos_ del panel _Avisos_ abre una hoja con el catálogo completo de
 avisos posibles, se cumplan o no. Arriba, _Activos ahora_ (en el color de su gravedad; tocar uno lleva a su

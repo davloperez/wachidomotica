@@ -20,16 +20,7 @@ import {
   mdiVideoOutline,
   mdiViewGridOutline,
   mdiWaterPercent,
-  mdiWeatherCloudy,
-  mdiWeatherFog,
-  mdiWeatherLightning,
   mdiWeatherNight,
-  mdiWeatherPartlyCloudy,
-  mdiWeatherPouring,
-  mdiWeatherRainy,
-  mdiWeatherSnowy,
-  mdiWeatherSunny,
-  mdiWeatherWindy,
   mdiAlertOutline,
 } from "@mdi/js";
 import type { DashboardConfig, HassEntity, HomeAssistant } from "../types";
@@ -58,20 +49,8 @@ import { subscribeForecast, type Forecast } from "../lib/weather";
 import { MEAL_ES, addDays, fetchMealplan, mealImage, mealName, ymd, type MealEntry } from "../lib/meals";
 import "../charts/charts";
 import "../widgets/alarm-keypad";
-
-export const WEATHER_ICON: Record<string, string> = {
-  "clear-night": mdiWeatherNight,
-  cloudy: mdiWeatherCloudy,
-  fog: mdiWeatherFog,
-  lightning: mdiWeatherLightning,
-  "lightning-rainy": mdiWeatherLightning,
-  partlycloudy: mdiWeatherPartlyCloudy,
-  pouring: mdiWeatherPouring,
-  rainy: mdiWeatherRainy,
-  snowy: mdiWeatherSnowy,
-  sunny: mdiWeatherSunny,
-  windy: mdiWeatherWindy,
-};
+import "../widgets/forecast-chart";
+import { isNightHour, weatherIcon } from "../widgets/weather-icon";
 
 const PV_TOTAL = "sensor.david_lopez_perez_daily_pv_generation";
 const LOAD_TOTAL = "sensor.david_lopez_perez_home_consumption_today";
@@ -222,7 +201,7 @@ export class HomeView extends LitElement {
                   title="Más información"
                   @click=${() => this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: w.entity_id }, bubbles: true, composed: true }))}
                 >
-                  ${icon(WEATHER_ICON[w.state] ?? mdiWeatherPartlyCloudy)}
+                  ${weatherIcon(w.state, isNightHour(this.now.getHours()))}
                   <b class="num">${fmt(temp, 0)}°</b>
                   <span class="muted">${WEATHER_ES[w.state] ?? w.state}</span>
                 </span>`
@@ -234,71 +213,18 @@ export class HomeView extends LitElement {
     `;
   }
 
-  /** Previsión de hoy (próximas horas) y de los siguientes días. */
+  /** Previsión de hoy (hora a hora) y de los siguientes días, en gráficas de barras. */
   private forecast() {
-    const today = this.now.toDateString();
-    const hours = this.hourly
-      .filter((f) => {
-        const d = new Date(f.datetime);
-        return d.toDateString() === today && d.getTime() >= this.now.getTime() - 3_600_000;
-      })
-      .filter((_, i) => i % 3 === 0)
-      .slice(0, 6);
-    const days = this.daily.filter((f) => new Date(f.datetime).toDateString() !== today).slice(0, 5);
-    const td = this.daily.find((f) => new Date(f.datetime).toDateString() === today);
-    if (!hours.length && !days.length && !td) return nothing;
-    const rain = (f: Forecast) =>
-      f.precipitation_probability
-        ? html`<span class="rain">${Math.round(f.precipitation_probability)}%</span>`
-        : nothing;
-    return html`
-      <div class="fc">
-        <div class="fc-head muted">
-          ${
-            td
-              ? html`<span class="num"
-                  >Hoy ${fmt(td.templow, 0)}° / <b>${fmt(td.temperature, 0)}°</b>${
-                    td.precipitation_probability
-                      ? html` · ☂ ${Math.round(td.precipitation_probability)}%`
-                      : nothing
-                  }</span
-                >`
-              : nothing
-          }
-        </div>
-        ${
-          hours.length
-            ? html`<div class="fc-row">
-                ${hours.map(
-                  (f) =>
-                    html`<div class="fc-it">
-                      <span class="faint">${new Date(f.datetime).getHours()}h</span>
-                      ${icon(WEATHER_ICON[f.condition ?? ""] ?? mdiWeatherPartlyCloudy)}
-                      <b class="num">${fmt(f.temperature, 0)}°</b>
-                      ${rain(f)}
-                    </div>`,
-                )}
-              </div>`
-            : nothing
-        }
-        ${
-          days.length
-            ? html`<div class="fc-row days">
-                ${days.map(
-                  (f) =>
-                    html`<div class="fc-it">
-                      <span class="faint">${DAYS[new Date(f.datetime).getDay()]}</span>
-                      ${icon(WEATHER_ICON[f.condition ?? ""] ?? mdiWeatherPartlyCloudy)}
-                      <b class="num">${fmt(f.temperature, 0)}°</b>
-                      <span class="faint num">${fmt(f.templow, 0)}°</span>
-                      ${rain(f)}
-                    </div>`,
-                )}
-              </div>`
-            : nothing
-        }
-      </div>
-    `;
+    if (!this.hourly.length && !this.daily.length) return nothing;
+    const w = st(this.hass, this.config?.weather);
+    return html`<fv2-forecast
+      class="fc"
+      .hourly=${this.hourly}
+      .daily=${this.daily}
+      .now=${this.now}
+      .nowTemp=${w?.attributes.temperature as number | undefined}
+      .nowCond=${w?.state}
+    ></fv2-forecast>`;
   }
 
   private energy() {
@@ -801,46 +727,12 @@ export class HomeView extends LitElement {
         border-radius: 999px;
         background: var(--chip);
       }
-      .weather svg {
-        color: var(--amber);
+      .weather svg.wx {
+        font-size: 15px;
       }
       .fc {
-        display: grid;
-        gap: 8px;
         padding-top: 10px;
         border-top: 1px solid var(--glass-border);
-      }
-      .fc-head {
-        display: flex;
-        justify-content: flex-end;
-        gap: 8px;
-        font-size: var(--fs-label);
-      }
-      .fc-row {
-        display: grid;
-        grid-auto-flow: column;
-        grid-auto-columns: 1fr;
-        gap: 4px;
-      }
-      .fc-row.days {
-        padding-top: 8px;
-        border-top: 1px dashed var(--glass-border);
-      }
-      .fc-it {
-        display: grid;
-        justify-items: center;
-        gap: 2px;
-        font-size: var(--fs-small);
-        min-width: 0;
-      }
-      .fc-it svg {
-        color: var(--amber);
-        width: 22px;
-        height: 22px;
-      }
-      .fc-it .rain {
-        color: var(--sky);
-        font-size: var(--fs-label);
       }
       .ttl {
         display: grid;

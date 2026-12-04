@@ -444,17 +444,18 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
 /** Estadísticas e historial inventados (curvas suaves y tramos de encendido). */
 /** Previsión simulada (diaria o por horas) para la tarjeta de saludo. */
 function mockForecast(cb: (m: { forecast: unknown[] }) => void, type: string): void {
-  const conds = ["sunny", "partlycloudy", "cloudy", "rainy", "pouring", "sunny", "partlycloudy"];
+  const conds = ["sunny", "partlycloudy", "cloudy", "rainy", "pouring", "lightning-rainy", "snowy", "fog", "windy"];
   const hourly = type === "hourly";
   const start = new Date();
   start.setMinutes(0, 0, 0);
-  const forecast = Array.from({ length: hourly ? 36 : 7 }, (_, i) => {
-    const d = new Date(start.getTime() + i * (hourly ? 3600_000 : 86_400_000));
+  // Por horas, como muchas integraciones: un dato cada 3 h (el resto lo estima la tarjeta)
+  const forecast = Array.from({ length: hourly ? 16 : 7 }, (_, i) => {
+    const d = new Date(start.getTime() + i * (hourly ? 3 * 3600_000 : 86_400_000));
     if (!hourly) d.setHours(0);
     const h = d.getHours();
     return {
       datetime: d.toISOString(),
-      condition: hourly ? conds[Math.floor(i / 5) % conds.length] : conds[i % conds.length],
+      condition: hourly ? conds[Math.floor(i / 2) % conds.length] : conds[(i + 3) % conds.length],
       temperature: hourly ? Math.round(18 + 7 * Math.sin(((h - 8) / 24) * 2 * Math.PI)) : 24 - i,
       templow: hourly ? undefined : 13 - i,
       precipitation_probability: i % 3 === 1 ? 40 : 0,

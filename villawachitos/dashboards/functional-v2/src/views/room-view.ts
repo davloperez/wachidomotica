@@ -14,7 +14,6 @@ import {
   mdiShieldHomeOutline,
   mdiThermometer,
   mdiWashingMachine,
-  mdiWeatherPartlyCloudy,
 } from "@mdi/js";
 import type { DashboardConfig, HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
@@ -24,7 +23,7 @@ import { REFRESH_EVENT } from "../lib/refresh";
 import { SCREEN_OFF } from "../lib/panels";
 import { lampKind, type DeviceDef, type RoomDef } from "../house/rooms";
 import { deviceKey, itemActive, itemAlert, roomExtras, rowState, type LayerItem } from "../house/layers";
-import { WEATHER_ICON } from "./home-view";
+import { isNightHour, weatherIcon } from "../widgets/weather-icon";
 import "../charts/charts";
 import "../widgets/lights";
 import "../widgets/covers";
@@ -399,7 +398,7 @@ export class RoomView extends LitElement {
       return html`
         <section class="glass card tap" style="--d:0" @click=${() => moreInfo(this, w.entity_id)}>
           <header class="card-head">
-            <span class="ico">${icon(WEATHER_ICON[w.state] ?? mdiWeatherPartlyCloudy)}</span>
+            <span class="ico">${weatherIcon(w.state, isNightHour(new Date().getHours()))}</span>
             <div class="grow ttl"><b>Tiempo</b><span>${WEATHER_ES[w.state] ?? w.state}</span></div>
           </header>
           <div class="kpis">

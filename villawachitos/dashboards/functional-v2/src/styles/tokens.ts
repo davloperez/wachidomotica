@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { weatherIconCss } from "../widgets/weather-icon";
 
 /**
  * Sistema de diseño: colores cálidos y tranquilos (lino, salvia, terracota, ámbar suave),
@@ -104,6 +105,19 @@ export const tokens = css`
     --p-deck: #e8e1d5;
     --p-fence: #6f655c;
     --p-selected: #6d8d74;
+
+    /* Iconos del tiempo */
+    --wx-sun: #f2b134;
+    --wx-moon: #e3cf8f;
+    --wx-cloud: #cfd8e0;
+    --wx-cloud-dark: #9aa9b7;
+    --wx-rain: #4f8fc8;
+    --wx-snow: #8fbbe0;
+    --wx-fog: #b3bcc5;
+    /* Gráfica de previsión */
+    --fc-min: #8fb0c6;
+    --fc-max: #d9963a;
+    --fc-past: #d6cdc0;
   }
 
   /* ---------- OSCURO: espresso con brillo ámbar ---------- */
@@ -157,11 +171,23 @@ export const tokens = css`
     --p-deck: #3a352f;
     --p-fence: #8a8076;
     --p-selected: #9dbca4;
+
+    --wx-sun: #f5bf4f;
+    --wx-moon: #eadba8;
+    --wx-cloud: #c3ccd5;
+    --wx-cloud-dark: #7e8b98;
+    --wx-rain: #6fb0e8;
+    --wx-snow: #a9cdea;
+    --wx-fog: #8d98a3;
+    --fc-min: #4f7388;
+    --fc-max: #f1b65c;
+    --fc-past: #4a423a;
   }
 `;
 
 /** Estilos comunes: tarjetas, botones, chips, deslizadores e iconos. */
 export const shared = css`
+  ${weatherIconCss}
   * {
     box-sizing: border-box;
   }

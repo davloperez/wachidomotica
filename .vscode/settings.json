@@ -84,8 +84,9 @@
       {
         "name": "$(cloud-upload) Deploy v2",
         "tooltip": "Functional v2: deploy a Home Assistant (sobrescribe el dashboard en vivo)",
-        "command": "npm --prefix villawachitos/dashboards/functional-v2 run deploy",
-        "singleInstance": true
+        "useVsCodeApi": true,
+        "command": "workbench.action.tasks.runTask",
+        "args": "Functional v2: deploy a Home Assistant"
       }
     ]
   }
