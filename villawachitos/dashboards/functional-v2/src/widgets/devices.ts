@@ -3,6 +3,8 @@ import { customElement, property, state } from "lit/decorators.js";
 import {
   mdiAirConditioner,
   mdiAirFilter,
+  mdiAlertCircleOutline,
+  mdiInformationOutline,
   mdiCameraOutline,
   mdiCat,
   mdiChartBar,
@@ -56,6 +58,7 @@ import {
 } from "../lib/data";
 import { REFRESH_EVENT } from "../lib/refresh";
 import { ENERGY, FRIDGE, WATER_HEATER, type DeviceDef } from "../house/rooms";
+import { deviceProblems, vacuumProblems } from "../lib/problems";
 import { WH_MODES, WH_PUMP_ES, waterHeaterErrors, waterHeaterFault } from "../lib/water-heater";
 import type { Bar } from "../charts/charts";
 import "../charts/charts";
@@ -108,6 +111,7 @@ export function deviceBrief(h: HomeAssistant | undefined, d: DeviceDef): string 
     case "vacuum": {
       const s = st(h, d.entity)?.state ?? "";
       const bat = num(h, d.battery);
+      if (vacuumProblems(h, d.entity).length) return "Robot · ¡error!";
       return `${VACUUM_ES[s] ?? s}${bat !== undefined ? ` · ${bat} %` : ""}`;
     }
     case "printer": {
@@ -410,9 +414,23 @@ export class DeviceCard extends LitElement {
               : nothing
           }
         </header>
-        ${body}
+        ${this.problems(d)} ${body}
       </section>
     `;
+  }
+
+  /** Banner con el problema real del dispositivo (el mismo texto que ve el panel de avisos). */
+  private problems(d: DeviceDef) {
+    const list = deviceProblems(this.hass, d);
+    if (!list.length) return nothing;
+    return html`<div class="problems">
+      ${list.map(
+        (p) =>
+          html`<div class="problem ${p.level}">
+            ${icon(p.level === "info" ? mdiInformationOutline : mdiAlertCircleOutline)}<span>${p.text}</span>
+          </div>`,
+      )}
+    </div>`;
   }
 
   private content(d: DeviceDef): {
@@ -1252,6 +1270,41 @@ export class DeviceCard extends LitElement {
       .card.active {
         background: var(--sage-soft);
         border-radius: var(--radius-sm);
+      }
+      .problems {
+        display: grid;
+        gap: 6px;
+      }
+      .problem {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: var(--radius-sm);
+        font-size: var(--fs-small);
+        font-weight: 700;
+        color: var(--text);
+      }
+      .problem svg {
+        margin-top: 2px;
+      }
+      .problem.bad {
+        background: var(--danger-soft);
+      }
+      .problem.bad svg {
+        color: var(--danger);
+      }
+      .problem.warn {
+        background: var(--amber-soft);
+      }
+      .problem.warn svg {
+        color: var(--amber);
+      }
+      .problem.info {
+        background: var(--sky-soft);
+      }
+      .problem.info svg {
+        color: var(--sky);
       }
       .ttl {
         display: grid;

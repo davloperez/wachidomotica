@@ -171,7 +171,15 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
     cleaning_sequence: [9, 12, 13, 14, 7, 6, 1, 3, 8, 2, 4, 5, 11],
     cleaning_time: 12,
     cleaned_area: 9,
+    // Error de ejemplo, como el real del robot (para ver el banner de problema en su tarjeta y en el aviso)
+    has_error: true,
+    error: "Clean mop pad",
+    faults: { "114": "Clean mop pad" },
     rooms: { "Mapa 1": robotRooms },
+  });
+  set("binary_sensor.x60_pro_master_problem", "on", {
+    friendly_name: "X60 Pro Master Problema",
+    device_class: "problem",
   });
   set("sensor.x60_pro_master_battery_level", "100");
   set("sensor.x60_pro_master_current_room", "Salón");
@@ -444,7 +452,17 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
 /** Estadísticas e historial inventados (curvas suaves y tramos de encendido). */
 /** Previsión simulada (diaria o por horas) para la tarjeta de saludo. */
 function mockForecast(cb: (m: { forecast: unknown[] }) => void, type: string): void {
-  const conds = ["sunny", "partlycloudy", "cloudy", "rainy", "pouring", "lightning-rainy", "snowy", "fog", "windy"];
+  const conds = [
+    "sunny",
+    "partlycloudy",
+    "cloudy",
+    "rainy",
+    "pouring",
+    "lightning-rainy",
+    "snowy",
+    "fog",
+    "windy",
+  ];
   const hourly = type === "hourly";
   const start = new Date();
   start.setMinutes(0, 0, 0);

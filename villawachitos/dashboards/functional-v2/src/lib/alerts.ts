@@ -19,6 +19,7 @@ import {
   type DeviceDef,
 } from "../house/rooms";
 import { waterHeaterErrors } from "./water-heater";
+import { problemSensors, vacuumProblems } from "./problems";
 import { isOn, isUnavailable, num, st } from "./ha";
 import { weatherAlerts, weatherSensorIds } from "./weather";
 import {
@@ -65,8 +66,6 @@ export interface AlertRule {
   check: (c: AlertCtx) => Alert[];
 }
 
-/** `binary_sensor` de avería que no son relevantes en el panel. */
-const IGNORE = [/connectif/, /cpu_vulnerabilities/];
 /** Prefijo de las entidades del robot aspirador (sus averías se sitúan en el salón, donde está la base) */
 const VACUUM_ID = VACUUM_LEAK.vacuum.split(".")[1];
 
@@ -87,19 +86,6 @@ const leakSensors = (): (readonly [string, string | undefined])[] => [
 ];
 const doors = () => ROOMS_DEF.flatMap((r) => (r.doors ?? []).map((d) => ({ ...d, room: r.id })));
 const gates = () => devicesOf("gates").flatMap(({ room, dev }) => dev.gates.map((g) => ({ ...g, room })));
-
-/** `binary_sensor` de clase `problem` que existen en HA (menos los ignorados y el arenero, que tiene su regla). */
-function problemSensors(hass: HomeAssistant): string[] {
-  return Object.values(hass.states)
-    .filter(
-      (e) =>
-        e.entity_id.startsWith("binary_sensor.") &&
-        e.attributes.device_class === "problem" &&
-        !IGNORE.some((re) => re.test(e.entity_id)) &&
-        !e.entity_id.includes("arenero"),
-    )
-    .map((e) => e.entity_id);
-}
 
 const since = (c: AlertCtx, id: string) => st(c.hass, id)?.last_changed;
 
@@ -419,16 +405,22 @@ export const ALERT_RULES: AlertRule[] = [
     check: (c) =>
       problemSensors(c.hass)
         .filter((id) => isOn(c.hass, id))
-        .map((id) => ({
-          level: id.includes("frigo") || id.includes("aidoo") ? ("warn" as const) : ("info" as const),
-          title: friendly(c.hass, id),
-          room: id.includes("frigo")
-            ? "cocina"
-            : id.includes(VACUUM_ID) || id.includes("aidoo")
-              ? "salon"
-              : undefined,
-          since: since(c, id),
-        })),
+        .map((id) => {
+          const vacuum = id.includes(VACUUM_ID);
+          // Del robot se cuenta el error real (el mismo que enseña su tarjeta)
+          const detail = vacuum
+            ? vacuumProblems(c.hass, VACUUM_LEAK.vacuum)
+                .map((p) => p.text)
+                .join(" · ")
+            : undefined;
+          return {
+            level: id.includes("frigo") || id.includes("aidoo") ? ("warn" as const) : ("info" as const),
+            title: vacuum ? "Robot aspirador: avería" : friendly(c.hass, id),
+            detail: detail || undefined,
+            room: id.includes("frigo") ? "cocina" : vacuum || id.includes("aidoo") ? "salon" : undefined,
+            since: since(c, id),
+          };
+        }),
   },
   {
     id: "offline",

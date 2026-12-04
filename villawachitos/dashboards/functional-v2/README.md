@@ -263,6 +263,13 @@ estancia); debajo, agrupados (Seguridad, Agua, Puertas, Cocina, Electrodoméstic
 A pantalla completa), los que podrían saltar, cada uno con su condición y su gravedad. Tocar una fila despliega las
 entidades de Home Assistant que vigila. Se abre aunque no haya ningún aviso.
 
+**Problemas en las tarjetas de los dispositivos**: cuando un dispositivo tiene un problema, su tarjeta de la estancia
+muestra un banner con el motivo real (el mismo texto que el aviso al que lleva): robot aspirador (error de la base o
+del robot, p. ej. «Limpia la almohadilla de la mopa»; el marcador del plano pasa a «¡error!»), climatizador y
+frigorífico (avería, y frigorífico demasiado caliente), lavavajillas (falta sal o abrillantador, requiere atención), lavadora
+terminada, arenero (cubo lleno o necesita limpieza), termo ACS (errores, bomba bloqueada, sin conexión) y batería solar
+baja. Los errores del robot se traducen si están en `DREAME_ES` (`src/lib/problems.ts`); los demás salen tal cual.
+
 **Menú de comidas**: la tarjeta _Menú_ de la vista general muestra la comida y la cena de hoy y de mañana. Las recetas
 y su planificación se hacen en **Mealie** (add-on de Home Assistant); aquí solo se leen. Tocar una comida abre su receta
 (tiempos, raciones, ingredientes, pasos, notas, enlace a la receta original y vídeo); _Ver todo el menú_ abre un
