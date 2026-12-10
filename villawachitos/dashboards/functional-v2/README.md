@@ -299,7 +299,7 @@ cámara, el clima de la estancia y el tiempo abren el detalle de Home Assistant 
 marcador en el plano) abre una hoja con:
 
 - **Modo**: solo aspirar, solo fregar, aspirar y fregar a la vez o **aspirar y luego fregar** (primero pasa la
-  aspiradora y después la mopa); **potencia de aspirado** (silencio, estándar, fuerte, turbo), **humedad de la mopa**
+  aspiradora y después la mopa, una tras otra); **potencia de aspirado** (silencio, estándar, fuerte, turbo), **humedad de la mopa**
   (poco húmeda, húmeda, muy mojada), **ruta de la mopa** (rápida, estándar, intensiva con contorno y zigzag, profunda)
   y **pasadas por estancia** (1–3). Sin mopa instalada solo deja aspirar.
 - **Estancias**: botones _Interior_, _Exterior_ (el porche, lo único exterior del mapa del robot) y _Todo_, o _Elegir_

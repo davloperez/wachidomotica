@@ -111,7 +111,7 @@ const MODES: { id: Mode; label: string; select: string; sub: string }[] = [
     id: "after",
     label: "Aspirar y luego fregar",
     select: "mopping_after_sweeping",
-    sub: "Primero aspira, después friega",
+    sub: "Una tras otra",
   },
 ];
 /** Ruta de la mopa (select `cleaning_route` del robot): cómo recorre cada estancia */
@@ -842,7 +842,10 @@ export class VacuumSheet extends LitElement {
       .mode {
         display: grid;
         justify-items: center;
+        align-content: center;
+        text-align: center;
         gap: 2px;
+        min-height: 88px;
         padding: 12px 6px;
         border-radius: var(--radius-sm);
         background: var(--glass-strong);
