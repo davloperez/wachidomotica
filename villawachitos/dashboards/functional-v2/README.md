@@ -298,8 +298,10 @@ cámara, el clima de la estancia y el tiempo abren el detalle de Home Assistant 
 **Robot aspirador** (Dreame X60 Pro Master, `vacuum.x60_pro_master`): además de _Limpiar_ y _A la base_, el botón **Personalizar limpieza e historial** (o tocar su
 marcador en el plano) abre una hoja con:
 
-- **Modo**: solo aspirar, solo fregar o aspirar y fregar a la vez; **potencia de aspirado** (silencio, estándar,
-  fuerte, turbo) y **humedad de la mopa** (poco húmeda, húmeda, muy mojada). Sin mopa instalada solo deja aspirar.
+- **Modo**: solo aspirar, solo fregar, aspirar y fregar a la vez o **aspirar y luego fregar** (primero pasa la
+  aspiradora y después la mopa); **potencia de aspirado** (silencio, estándar, fuerte, turbo), **humedad de la mopa**
+  (poco húmeda, húmeda, muy mojada), **ruta de la mopa** (rápida, estándar, intensiva con contorno y zigzag, profunda)
+  y **pasadas por estancia** (1–3). Sin mopa instalada solo deja aspirar.
 - **Estancias**: botones _Interior_, _Exterior_ (el porche, lo único exterior del mapa del robot) y _Todo_, o _Elegir_
   y tocar las estancias en un plano sencillo: el número indica el orden de limpieza. Son las mismas que las del
   panel (Salón, Cocina y Entrada por separado). El **Dormitorio 3** sale como «sin mapa» y no se puede elegir hasta

@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import {
+  mdiArrowRightBold,
   mdiBroom,
   mdiCheckCircleOutline,
   mdiClose,
@@ -31,6 +32,7 @@ const V = {
   mode: "select.x60_pro_master_cleaning_mode",
   suction: "select.x60_pro_master_suction_level",
   humidity: "select.x60_pro_master_mop_pad_humidity",
+  route: "select.x60_pro_master_cleaning_route",
   progress: "sensor.x60_pro_master_cleaning_progress",
   count: "sensor.x60_pro_master_cleaning_count",
   total: "sensor.x60_pro_master_total_cleaned_area",
@@ -100,12 +102,27 @@ const BOX = {
 };
 const area = (r: Rect) => Math.abs((r[2] - r[0]) * (r[3] - r[1]));
 
-type Mode = "sweeping" | "mopping" | "both";
+type Mode = "sweeping" | "mopping" | "both" | "after";
 const MODES: { id: Mode; label: string; select: string; sub: string }[] = [
   { id: "sweeping", label: "Aspirar", select: "sweeping", sub: "Solo succión" },
   { id: "mopping", label: "Fregar", select: "mopping", sub: "Solo mopa" },
   { id: "both", label: "Aspirar y fregar", select: "sweeping_and_mopping", sub: "A la vez" },
+  {
+    id: "after",
+    label: "Aspirar y luego fregar",
+    select: "mopping_after_sweeping",
+    sub: "Primero aspira, después friega",
+  },
 ];
+/** Ruta de la mopa (select `cleaning_route` del robot): cómo recorre cada estancia */
+const ROUTES = [
+  { label: "Rápida", select: "quick", sub: "Zigzag, una pasada" },
+  { label: "Estándar", select: "standard", sub: "Zigzag" },
+  { label: "Intensiva", select: "intensive", sub: "Contorno y zigzag" },
+  { label: "Profunda", select: "deep", sub: "Contorno y zigzag doble" },
+];
+/** Veces que pasa por cada estancia (`repeats` de `vacuum_clean_segment`) */
+const PASSES = [1, 2, 3];
 const POWERS = [
   { label: "Silencio", fan: "silent", select: "quiet" },
   { label: "Estándar", fan: "standard", select: "standard" },
@@ -176,6 +193,8 @@ export class VacuumSheet extends LitElement {
   @state() private mode: Mode = "both";
   @state() private power = 1;
   @state() private wet = 1;
+  @state() private route = 1;
+  @state() private passes = 1;
   /** IDs de estancias del robot, en el orden en que se limpiarán */
   @state() private order: number[] = [];
   @state() private busy?: string;
@@ -191,7 +210,10 @@ export class VacuumSheet extends LitElement {
     this.ready = true;
     const a = st(this.hass, V.vacuum)?.attributes ?? {};
     const cm = String(a.cleaning_mode ?? "").toLowerCase();
-    this.mode = cm === "sweeping" ? "sweeping" : cm === "mopping" ? "mopping" : "both";
+    this.mode =
+      cm === "sweeping" ? "sweeping" : cm === "mopping" ? "mopping" : cm.includes("after") ? "after" : "both";
+    const route = ROUTES.findIndex((r) => r.select === st(this.hass, V.route)?.state);
+    if (route >= 0) this.route = route;
     const fan = POWERS.findIndex((p) => p.fan === a.fan_speed);
     if (fan >= 0) this.power = fan;
     const wet = ["slightly dry", "moist", "wet"].indexOf(String(a.mop_pad_humidity ?? "").toLowerCase());
@@ -278,6 +300,12 @@ export class VacuumSheet extends LitElement {
     }
   }
 
+  /** Rutas que el robot ofrece ahora (vacío si el select no está disponible) */
+  private routeOptions(): string[] {
+    const o = st(this.hass, V.route)?.attributes.options;
+    return Array.isArray(o) ? o.filter((x): x is string => ROUTES.some((r) => r.select === x)) : [];
+  }
+
   private async live(service: "pause" | "start" | "return_to_base" | "stop") {
     await this.svc("vacuum", service, { entity_id: V.vacuum });
   }
@@ -306,6 +334,15 @@ export class VacuumSheet extends LitElement {
     if (this.mode !== "sweeping")
       if (!(await this.svc("select", "select_option", { entity_id: V.humidity, option: wet.select })))
         failed.push("humedad");
+    // La ruta solo existe con mopa; si el robot no la expone (no disponible) se salta sin avisar
+    if (this.mode !== "sweeping" && this.routeOptions().includes(ROUTES[this.route].select))
+      if (
+        !(await this.svc("select", "select_option", {
+          entity_id: V.route,
+          option: ROUTES[this.route].select,
+        }))
+      )
+        failed.push("ruta");
     this.busy = "Ordenando las estancias…";
     const segments = segmentsOf(this.order);
     // El resto de segmentos detrás, en su orden (también los que el dashboard no conoce)
@@ -323,6 +360,7 @@ export class VacuumSheet extends LitElement {
       entity_id: V.vacuum,
       segments,
       suction_level: this.power,
+      repeats: this.passes,
       ...(this.mode === "sweeping" ? {} : { water_volume: this.wet + 1 }),
     });
     this.busy = undefined;
@@ -567,7 +605,7 @@ export class VacuumSheet extends LitElement {
                     ?disabled=${!modeOk(m.id)}
                     @click=${() => (this.mode = m.id)}
                   >
-                    ${icon(m.id === "sweeping" ? mdiBroom : m.id === "mopping" ? mdiWater : mdiRobotVacuum)}
+                    ${icon(m.id === "sweeping" ? mdiBroom : m.id === "mopping" ? mdiWater : m.id === "after" ? mdiArrowRightBold : mdiRobotVacuum)}
                     <b>${m.label}</b><span>${m.sub}</span>
                   </button>`,
               )}
@@ -591,9 +629,28 @@ export class VacuumSheet extends LitElement {
                 ? html`<span class="sub">Humedad de la mopa</span>
                     <div class="seg">
                       ${WETS.map((p, i) => html`<button class=${this.wet === i ? "on" : ""} @click=${() => (this.wet = i)}>${p.label}</button>`)}
-                    </div>`
+                    </div>
+                    <span class="sub">Ruta de la mopa</span>
+                    <div class="seg">
+                      ${ROUTES.map((r, i) => {
+                        const off = this.routeOptions().length > 0 && !this.routeOptions().includes(r.select);
+                        return html`<button
+                          class=${this.route === i ? "on" : ""}
+                          ?disabled=${off}
+                          title=${r.sub}
+                          @click=${() => (this.route = i)}
+                        >
+                          ${r.label}
+                        </button>`;
+                      })}
+                    </div>
+                    <span class="note muted">${ROUTES[this.route].sub}</span>`
                 : nothing
             }
+            <span class="sub">Pasadas por estancia</span>
+            <div class="seg">
+              ${PASSES.map((n) => html`<button class=${this.passes === n ? "on" : ""} @click=${() => (this.passes = n)}>${n}</button>`)}
+            </div>
             <button
               class="btn primary go"
               ?disabled=${!this.order.length || !!this.busy || !e || s === "unavailable"}
@@ -779,7 +836,7 @@ export class VacuumSheet extends LitElement {
       }
       .modes {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
       }
       .mode {

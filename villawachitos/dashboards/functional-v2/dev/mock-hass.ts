@@ -177,6 +177,9 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
     faults: { "114": "Clean mop pad" },
     rooms: { "Mapa 1": robotRooms },
   });
+  set("select.x60_pro_master_cleaning_route", "standard", {
+    options: ["quick", "standard", "intensive", "deep"],
+  });
   set("binary_sensor.x60_pro_master_problem", "on", {
     friendly_name: "X60 Pro Master Problema",
     device_class: "problem",
