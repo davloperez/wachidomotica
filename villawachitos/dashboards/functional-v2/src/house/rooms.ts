@@ -596,6 +596,13 @@ export const ROOMS_DEF: RoomDef[] = [
             person: "binary_sensor.cam_exterior_este_person_occupancy",
             cat: "binary_sensor.cam_exterior_este_cat_occupancy",
           },
+          {
+            name: "Exterior norte",
+            camera: "camera.cam_exterior_norte",
+            motion: "binary_sensor.cam_exterior_norte_motion",
+            person: "binary_sensor.cam_exterior_norte_person_occupancy",
+            cat: "binary_sensor.cam_exterior_norte_cat_occupancy",
+          },
         ],
       },
     ],
