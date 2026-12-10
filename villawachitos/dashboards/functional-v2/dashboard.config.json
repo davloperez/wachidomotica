@@ -11,6 +11,7 @@
     "airfryer:Freidora de aire": [-6.12, 0.35],
     "alarm_control_panel.alarma_vivienda": [-3.97, -3.2],
     "binary_sensor.cam_exterior_este_motion_2": [8.21, -5.55],
+    "binary_sensor.cam_exterior_norte_motion": [0.92, -8.17],
     "binary_sensor.cam_garaje_motion": [-9.44, -5.9],
     "binary_sensor.cam_patio_lavadero_motion_2": [-8.63, -3.99],
     "binary_sensor.cam_piscina_este_motion": [8.35, 6.31],
