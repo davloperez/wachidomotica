@@ -235,7 +235,7 @@ Las alertas descartadas se recuerdan en el navegador de cada pantalla. Para desa
 ## Vista general, estancias y capas
 
 Saludo y tiempo, avisos, alarma, acciones de toda
-la casa, clima (aire acondicionado, temperatura y humedad de fuera y previsión de las próximas 24 h; las Shelly X2i no
+la casa, clima (aire acondicionado, temperatura y humedad de fuera con su gráfica histórica de las últimas 24 h (la previsión está en el saludo); las Shelly X2i no
 miden temperatura ni humedad: la de cada estancia sale de sus sensores propios, ver más abajo), energía y batería; en cada estancia iluminación con escenas (Todo, Relax, Noche y Apagar; en **Baño 1 y Baño 2** son Todo, Relax (solo la hornacina), Rutinas (hornacina y espejo) y Apagar; en Cocina «Relax» es **Cocinar** y «Noche» solo enciende la barra al 5 %, ver `scenes` en `rooms.ts`), persianas y cortinas (estas se abren en horizontal, con su propio icono y tarjeta), ambiente, seguridad,
 dispositivos; y las capas Luces, Persianas, Clima, Energía, Electrodomésticos, Seguridad y
 Multimedia. Todas las vistas de estancia llevan la hora arriba a la derecha, junto al nombre. Las hojas de detalle (luz, instalación solar, depuradora) ocupan toda la pantalla con fondo opaco.

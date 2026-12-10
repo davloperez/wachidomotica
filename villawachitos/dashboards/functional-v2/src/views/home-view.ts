@@ -41,7 +41,7 @@ import {
 } from "../lib/ha";
 import "../widgets/cam-thumb";
 import { allCameras, camAlert } from "../lib/cameras";
-import { dailyTotals, hourlyMeans, type Point } from "../lib/data";
+import { attributeSeries, dailyTotals, hourlyMeans, type Point } from "../lib/data";
 import { REFRESH_EVENT } from "../lib/refresh";
 import { computeAlerts, roomName } from "../lib/alerts";
 import { ALL_OFF_SCRIPT, ENERGY, ROOMS_DEF } from "../house/rooms";
@@ -77,6 +77,8 @@ export class HomeView extends LitElement {
   @property({ attribute: false }) config?: DashboardConfig;
   @state() private days: Record<string, Point[]> = {};
   @state() private hours: Record<string, Point[]> = {};
+  /** Temperatura y humedad exteriores de las últimas 24 h (atributos de la entidad del tiempo) */
+  @state() private outdoor: Record<string, Point[]> = {};
   @state() private armed?: string;
   @state() private now = new Date();
   @state() private keypad = false;
@@ -154,6 +156,19 @@ export class HomeView extends LitElement {
       this.hours = await hourlyMeans(this.hass, [ENERGY.sensors.soc, ENERGY.sensors.pv], 24);
     } catch (err) {
       console.warn("[functional-v2] medias horarias", err);
+    }
+    const weather = this.config?.weather;
+    if (weather) {
+      try {
+        this.outdoor = await attributeSeries(
+          this.hass,
+          weather,
+          ["temperature", "humidity"],
+          new Date(Date.now() - 24 * 3600_000),
+        );
+      } catch (err) {
+        console.warn("[functional-v2] histórico exterior", err);
+      }
     }
   }
 
@@ -572,8 +587,8 @@ export class HomeView extends LitElement {
 
   /**
    * Clima: estado del aire acondicionado y tiempo exterior (las Shelly X2i no miden temperatura ni humedad,
-   * así que ya no hay sensor de ambiente interior). La gráfica es la previsión de temperatura de las
-   * próximas 24 h.
+   * así que ya no hay sensor de ambiente interior). La gráfica es el histórico de temperatura y humedad
+   * exteriores de las últimas 24 h (la previsión ya está en el saludo).
    */
   private climate() {
     const hv = st(this.hass, HVAC);
@@ -581,12 +596,8 @@ export class HomeView extends LitElement {
     const out = w?.attributes.temperature as number | undefined;
     const hum = w?.attributes.humidity as number | undefined;
     const mode = hv?.state ?? "off";
-    const now = this.now.getTime();
-    const next: Point[] = this.hourly
-      .map((f): [number, number | undefined] => [new Date(f.datetime).getTime(), f.temperature])
-      .filter(
-        (p): p is Point => typeof p[1] === "number" && p[0] >= now - 3_600_000 && p[0] <= now + 86_400_000,
-      );
+    const temps = this.outdoor.temperature ?? [];
+    const hums = this.outdoor.humidity ?? [];
     return html`
       <section class="glass card" style="--d:2" @click=${() => this.go("entrada")}>
         <header class="card-head">
@@ -611,11 +622,27 @@ export class HomeView extends LitElement {
           }
         </div>
         ${
-          next.length > 1
+          temps.length > 1
             ? html`<fv2-area-chart
-                .height=${70}
-                .series=${[{ data: next, color: "var(--terracotta)", unit: "°", label: "Previsión" }]}
-              ></fv2-area-chart>`
+                  .height=${70}
+                  .digits=${0}
+                  .series=${[
+                    { data: temps, color: "var(--terracotta)", unit: "°", label: "Temperatura" },
+                    ...(hums.length > 1
+                      ? [
+                          {
+                            data: hums,
+                            color: "var(--sky)",
+                            unit: " %",
+                            label: "Humedad",
+                            own: true,
+                            dash: "4 3",
+                          },
+                        ]
+                      : []),
+                  ]}
+                ></fv2-area-chart>
+                <span class="faint chart-lbl">Fuera · últimas 24 h</span>`
             : nothing
         }
       </section>
