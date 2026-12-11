@@ -308,6 +308,32 @@ const SWATCHES: [number, number][] = [
 ];
 const COLOR_MODES = ["hs", "xy", "rgb", "rgbw", "rgbww"];
 
+/** Rango (K) del deslizador de blanco simulado en luces RGBW sin canal de temperatura. */
+const SIM_MIN_K = 2200;
+const SIM_MAX_K = 6500;
+const SIM_NEUTRAL_K = 4300;
+
+/**
+ * Simula blanco cálido/frío con un único canal blanco: el canal W queda a tope y se
+ * mezcla un poco de ámbar (cálido) o azul (frío) con los canales RGB.
+ */
+function simulatedWhite(k: number): [number, number, number, number] {
+  const t =
+    k >= SIM_NEUTRAL_K
+      ? -(k - SIM_NEUTRAL_K) / (SIM_MAX_K - SIM_NEUTRAL_K)
+      : (SIM_NEUTRAL_K - k) / (SIM_NEUTRAL_K - SIM_MIN_K);
+  if (t >= 0) return [Math.round(255 * t), Math.round(100 * t), 0, 255];
+  return [0, Math.round(40 * -t), Math.round(255 * -t), 255];
+}
+
+/** Inversa aproximada de `simulatedWhite` a partir del `rgbw_color` actual. */
+function simulatedKelvin(rgbw?: number[]): number {
+  if (!rgbw) return SIM_NEUTRAL_K;
+  const [r, , b] = rgbw;
+  if (r > b) return Math.round(SIM_NEUTRAL_K - (r / 255) * (SIM_NEUTRAL_K - SIM_MIN_K));
+  return Math.round(SIM_NEUTRAL_K + (b / 255) * (SIM_MAX_K - SIM_NEUTRAL_K));
+}
+
 /** Hoja de detalle de una luz: intensidad, temperatura, color y efectos. */
 @customElement("fv2-light-sheet")
 export class LightSheet extends LitElement {
@@ -347,6 +373,9 @@ export class LightSheet extends LitElement {
     const minK = (a.min_color_temp_kelvin as number | undefined) ?? 2200;
     const maxK = (a.max_color_temp_kelvin as number | undefined) ?? 6500;
     const kelvin = this.draft.k ?? (a.color_temp_kelvin as number | undefined) ?? 3000;
+    const simWhite = !hasTemp && modes.includes("rgbw");
+    const simK =
+      this.draft.w ?? simulatedKelvin(a.rgbw_color as number[] | undefined);
     const hue = this.draft.h ?? (a.hs_color as [number, number] | undefined)?.[0] ?? 30;
     const color = lightColor(e);
 
@@ -400,6 +429,23 @@ export class LightSheet extends LitElement {
                   .value=${kelvin}
                   @input=${(ev: Event) => (this.draft = { ...this.draft, k: val(ev) })}
                   @change=${(ev: Event) => this.turnOn({ color_temp_kelvin: val(ev) })}
+                ></fv2-slider>
+              </label>`
+            : nothing
+        }
+        ${
+          simWhite
+            ? html`<label class="field">
+                <span>Calidez del blanco <b class="num">${simK} K</b></span>
+                <fv2-slider
+                  variant="temp"
+                  min=${SIM_MIN_K}
+                  max=${SIM_MAX_K}
+                  step="50"
+                  label="Calidez del blanco"
+                  .value=${simK}
+                  @input=${(ev: Event) => (this.draft = { ...this.draft, w: val(ev) })}
+                  @change=${(ev: Event) => this.turnOn({ rgbw_color: simulatedWhite(val(ev)) })}
                 ></fv2-slider>
               </label>`
             : nothing

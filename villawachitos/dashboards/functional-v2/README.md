@@ -91,7 +91,9 @@ Las tres tiras WLED (cortineros del salón, oficina 1 y oficina 2) no llevan des
 presets: **Ambiente** (blanco cálido sólido al 30 %), **Aurora** (efecto Pacifica, verdes y azules), **Cálido**
 (sólido rojo-naranja con muy poco blanco) y **Máximo** (blanco brillante al 100 %). Tocar la tira en el plano o su
 mosaico estando apagada la enciende en Ambiente. El icono de ajustes abre el detalle, que ofrece los efectos
-Solid, Random Colors, Dynamic, Scan, Pacifica y Rainbow.
+Solid, Random Colors, Dynamic, Scan, Pacifica y Rainbow, además de intensidad, un deslizador de **calidez del blanco**
+(2200–6500 K) y el selector de color. Como la tira solo tiene un canal blanco, la calidez se simula: el blanco queda al
+máximo y se mezcla ámbar (más cálido) o azul (más frío) con los canales RGB.
 
 ### Deslizadores y scroll en la pantalla táctil
 
@@ -130,9 +132,10 @@ Un solo extractor (`switch.interruptor_ventilacion_forzada`) ventila a la vez el
 apagarla desde cualquiera de ellas la cambia en todas; la tarjeta lo recuerda con la nota «Lavadero, baño 1 y baño 2 a
 la vez». En el modo «Editar» cada estancia mueve su propio marcador (`…@bano_1`, `…@bano_2`).
 
-Se gobierna con la automatización de HA «Encendido y apagado automático de ventilación forzada»: se enciende 15 min
-al detectar presencia en cualquiera de los dos baños (y sigue mientras haya alguien, con tope de 2 h) y 30 min si
-lleva 8 h sin encenderse.
+Se gobierna con la automatización de HA «Encendido y apagado automático de ventilación forzada»: se enciende al
+detectar presencia en cualquiera de los dos baños o si la humedad de uno de ellos supera el 75 % durante 30 s. Está
+encendida un mínimo de 5 min; sigue mientras haya alguien (tope 2 h) y después hasta que la humedad de ambos baños baje
+del 65 % (tope 40 min más). Además se enciende 30 min si lleva 8 h sin encenderse.
 
 ## Árbol de Navidad
 
@@ -355,6 +358,11 @@ encima, a un gesto de scroll hacia arriba. En «Casa General» y en pantallas an
   (típico de un panel de pared con la conexión colgada, que deja los valores congelados), recarga la página.
 - **Duro** (cada 3 h): recarga la página para coger la última versión desplegada, también en los paneles Shelly.
   Si hay alguien tocando la pantalla se espera a que pasen 30 s sin actividad.
+- **Nunca se recarga con HA caído**: al reiniciar Home Assistant, una recarga a destiempo dejaba el navegador de los
+  paneles Shelly en su pantalla de error («Reintentar», «Volver a cargar URL»…), de la que no salía solo. Ahora, antes
+  de cualquier recarga (suave o dura), el dashboard sondea cada 5 s esta misma página y la API de HA y solo recarga
+  cuando responden bien dos veces seguidas (3 s entre ambas). Mientras HA está caído la página se queda como está y se
+  reconecta sola.
 
 Código en [`src/lib/refresh.ts`](src/lib/refresh.ts).
 
