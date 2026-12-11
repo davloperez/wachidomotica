@@ -88,22 +88,142 @@ function alignedTicks(t0: number, t1: number, step: number): number[] {
   return ticks;
 }
 
-/** Marcas "bonitas" (1, 2, 2,5, 5 × 10ⁿ) dentro de [lo, hi]. */
-function niceTicks(lo: number, hi: number, n: number): { ticks: number[]; step: number } {
-  const raw = Math.max(1e-9, (hi - lo) / n);
-  const p = Math.pow(10, Math.floor(Math.log10(raw)));
-  const f = raw / p;
-  const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
-  const ticks: number[] = [];
-  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step)
-    ticks.push(Math.abs(v) < 1e-9 ? 0 : v);
-  return { ticks, step };
-}
 const decimals = (step: number) => {
   let d = 0;
   while (d < 3 && Math.abs(step * 10 ** d - Math.round(step * 10 ** d)) > 1e-9) d++;
   return d;
 };
+
+/** Rango de datos que debe cubrir un eje vertical. */
+export interface AxisRange {
+  min: number;
+  max: number;
+  /** El eje empieza en 0 (potencias, energías, porcentajes bajos) */
+  zero?: boolean;
+  /** Tope natural que no se debe rebasar si los datos no lo rebasan (100 en los %) */
+  cap?: number;
+  /** Amplitud mínima del eje, para que un ruido de décimas no parezca una montaña */
+  minSpan?: number;
+}
+
+/** Escala de un eje: de `lo` a `hi` en `n` tramos iguales de `step` (todas las marcas son cifras redondas). */
+export interface AxisScale {
+  lo: number;
+  hi: number;
+  step: number;
+  ticks: number[];
+  dec: number;
+  /** Fracción del eje ocupada por los datos (1 = ajuste perfecto) */
+  fill: number;
+}
+
+/** Pasos redondos: 1, 2, 5 × 10ⁿ (y 25, 250… que también se leen bien). */
+function niceSteps(raw: number): number[] {
+  const e = Math.floor(Math.log10(Math.max(raw, 1e-9)));
+  const out: number[] = [];
+  for (let k = e - 1; k <= e + 2; k++)
+    for (const m of k >= 1 ? [1, 2, 2.5, 5] : [1, 2, 5]) out.push(m * 10 ** k);
+  return out.filter((s) => s >= raw * 0.999).sort((a, b) => a - b);
+}
+
+/**
+ * La escala más ajustada con exactamente `n` tramos: el menor paso redondo con el que
+ * [suelo, suelo + n·paso] contiene los datos: la marca de abajo es una cifra redonda igual o menor que el mínimo
+ * y la de arriba, igual o mayor que el máximo (sin rebasar los topes naturales: el 0 de las potencias y el 100 de los %).
+ */
+function fitScale(r: AxisRange, n: number): AxisScale | undefined {
+  let { min, max } = r;
+  const minSpan = r.minSpan ?? 0;
+  if (max - min < minSpan) {
+    const mid = (min + max) / 2;
+    min = mid - minSpan / 2;
+    max = mid + minSpan / 2;
+    if (r.min >= 0 && min < 0) [min, max] = [0, max - min];
+  }
+  if (r.zero) min = 0;
+  const dataSpan = Math.max(max - min, 1e-9);
+  for (const step of niceSteps(dataSpan / n)) {
+    let lo = r.zero ? 0 : Math.floor(min / step + 1e-9) * step;
+    if (r.min >= 0 && lo < 0) lo = 0;
+    const hi = lo + n * step;
+    if (hi < max - 1e-9) continue;
+    if (r.cap !== undefined && max <= r.cap && hi > r.cap + 1e-9) continue;
+    const ticks = Array.from({ length: n + 1 }, (_, i) => {
+      const v = Math.round((lo + i * step) / step) * step;
+      return Math.abs(v) < 1e-9 ? 0 : v;
+    });
+    return { lo, hi, step, ticks, dec: decimals(step), fill: dataSpan / (hi - lo) };
+  }
+  return undefined;
+}
+
+/**
+ * Escalas para uno o varios ejes con el **mismo número de marcas**, de modo que las líneas de la rejilla
+ * coinciden con las marcas de todos los ejes. Prueba de `nMin` a `nMax` tramos y se queda con el que
+ * mejor aprovecha la altura (prefiriendo más marcas a igualdad).
+ */
+export function alignedScales(ranges: AxisRange[], nMin: number, nMax: number): AxisScale[] {
+  let best: { scales: AxisScale[]; score: number } | undefined;
+  for (let n = Math.max(1, nMin); n <= Math.max(nMin, nMax); n++) {
+    const scales = ranges.map((r) => fitScale(r, n));
+    if (scales.some((s) => !s)) continue;
+    const ok = scales as AxisScale[];
+    const score = Math.min(...ok.map((s) => s.fill)) + 0.025 * n;
+    if (!best || score > best.score + 1e-9) best = { scales: ok, score };
+  }
+  return best?.scales ?? ranges.map((r) => fitScale(r, Math.max(1, nMax)) ?? fitScale(r, 1)!);
+}
+
+/** Tramos del eje vertical según la altura útil: una marca cada ~14 px como mucho. */
+function tickRange(plotH: number, fs: number): [number, number] {
+  const nMax = Math.max(2, Math.min(10, Math.floor(plotH / (14 * fs))));
+  return [Math.max(2, Math.ceil(nMax * 0.6)), nMax];
+}
+
+/** Caja de un rótulo en el SVG, para evitar solapes. */
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+/** Ancho real de un texto con la fuente del panel (para colocar rótulos sin solapes). */
+let measureCtx: CanvasRenderingContext2D | null | undefined;
+function textWidth(el: Element, text: string, px: number, weight: number): number {
+  measureCtx ??= document.createElement("canvas").getContext("2d");
+  if (!measureCtx) return text.length * px * 0.62;
+  const family = getComputedStyle(el).getPropertyValue("--font-ui").trim() || "sans-serif";
+  measureCtx.font = `${weight} ${px}px ${family}`;
+  return measureCtx.measureText(text).width;
+}
+/** Se solapan (dejando `m` px de aire entre ambos). */
+const hits = (a: Box, b: Box, m = 3) =>
+  a.x < b.x + b.w + m && b.x < a.x + a.w + m && a.y < b.y + b.h + m && b.y < a.y + a.h + m;
+
+/**
+ * Coloca rótulos sin que se pisen: cada uno prueba sus posiciones preferidas (arriba, abajo, a un lado…)
+ * y se queda con la primera que cabe en `area` y no choca con nada ya colocado. Si no cabe en ninguna, se omite.
+ */
+class LabelPlacer {
+  readonly placed: Box[] = [];
+  constructor(private area: Box) {}
+  /** Reserva un hueco (un punto marcado, un rótulo fijo) para que nada se le ponga encima. */
+  block(b: Box) {
+    this.placed.push(b);
+  }
+  place(candidates: Box[]): Box | undefined {
+    const a = this.area;
+    for (const c0 of candidates) {
+      // dentro del área en horizontal se desliza; en vertical tiene que caber tal cual
+      const c = { ...c0, x: Math.min(Math.max(c0.x, a.x), a.x + a.w - c0.w) };
+      if (c.y < a.y || c.y + c.h > a.y + a.h) continue;
+      if (this.placed.some((p) => hits(p, c))) continue;
+      this.placed.push(c);
+      return c;
+    }
+    return undefined;
+  }
+}
 
 const hourLabel = (t: number) =>
   new Date(t).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
@@ -221,49 +341,58 @@ export class AreaChart extends Sized {
     const single = live.length === 1;
     const t0 = Math.min(...all.map((p) => p[0]));
     const t1 = Math.max(...all.map((p) => p[0]));
-    const domain = (data: Point[]): [number, number] => {
-      let lo = Math.min(...data.map((p) => p[1]));
-      let hi = Math.max(...data.map((p) => p[1]));
-      if (hi - lo < 1e-6) {
-        lo -= 1;
-        hi += 1;
-      }
-      const m = (hi - lo) * 0.12;
-      hi += m;
-      // Potencias y porcentajes parten de cero; el resto (temperatura…) se ajusta a su rango
-      lo = lo >= 0 && lo <= hi * 0.35 ? 0 : lo - m;
-      return [lo, hi];
-    };
-    // La escala común solo cuenta las series sin eje propio (si no, un % aplasta a los kW)
+    // Ejes: la escala común solo cuenta las series sin eje propio (si no, un % aplasta a los kW)
     const sharedS = live.filter((s) => !s.own);
     const ownS = live.filter((s) => s.own);
-    const sharedDom = domain((sharedS.length ? sharedS : live).flatMap((s) => s.data));
-    const dom = (s: AreaSeries) =>
-      s.own && (sharedS.length || live.length > 1) ? domain(s.data) : sharedDom;
+    const hasOwn = (s: AreaSeries) => !!s.own && (sharedS.length > 0 || live.length > 1);
+    const groups: AreaSeries[][] = [];
+    const common = live.filter((s) => !hasOwn(s));
+    if (common.length) groups.push(common);
+    for (const s of live) if (hasOwn(s)) groups.push([s]);
+    const rangeOf = (ss: AreaSeries[]): AxisRange => {
+      const vals = ss.flatMap((s) => s.data.map((p) => p[1]));
+      const min = Math.min(...vals);
+      const max = Math.max(...vals);
+      const pct = ss.every((s) => s.unit?.trim() === "%");
+      return {
+        min,
+        max,
+        // Potencias y porcentajes parten de cero; el resto (temperatura…) se ajusta a su rango
+        zero: min >= 0 && min <= max * 0.35,
+        cap: pct && max <= 100 ? 100 : undefined,
+        minSpan: 2 * 10 ** -this.digits,
+      };
+    };
+    const pad = { l: 8, r: 16, t: Math.round(16 * fs), b: Math.round(20 * fs) };
+    const plotH = H - pad.t - pad.b;
+    const [nMin, nMax] = tickRange(plotH, fs);
+    const scales = alignedScales(groups.map(rangeOf), nMin, nMax);
+    const scaleOf = (s: AreaSeries) => scales[groups.findIndex((g) => g.includes(s))];
     const leftS = sharedS[0] ?? ownS[0];
     const rightS = sharedS.length ? ownS[0] : ownS[1];
 
-    const nY = H >= 170 ? 6 : H >= 110 ? 5 : H >= 80 ? 3 : 2;
     const axis = (s: AreaSeries | undefined) => {
       if (!s) return undefined;
-      const [lo, hi] = dom(s);
-      const { ticks, step } = niceTicks(lo, hi, nY);
-      const dec = decimals(step);
+      const sc = scaleOf(s);
       const unit = s.unit?.trim() ?? "";
-      const labels = ticks.map((v) => `${fmt(v, dec)}${unit ? " " + unit : ""}`);
+      const labels = sc.ticks.map((v) => `${fmt(v, sc.dec)}${unit ? " " + unit : ""}`);
       const width = Math.max(...labels.map((l) => l.length)) * 6.3 * fs + 8;
-      return { s, lo, hi, ticks, labels, width };
+      return { s, sc, labels, width };
     };
     const left = axis(leftS);
     const right = axis(rightS);
-    const pad = { l: Math.max(8, left?.width ?? 8), r: Math.max(16, right ? right.width : 16), t: 14, b: 22 };
+    pad.l = Math.max(8, left?.width ?? 8);
+    pad.r = Math.max(16, right ? right.width : 16);
     const plotW = W - pad.l - pad.r;
-    const plotH = H - pad.t - pad.b;
+    const base = pad.t + plotH;
     const x = (t: number) => pad.l + ((t - t0) / Math.max(1, t1 - t0)) * plotW;
     const yOf = (s: AreaSeries) => {
-      const [lo, hi] = dom(s);
+      const { lo, hi } = scaleOf(s);
       return (v: number) => pad.t + (1 - (v - lo) / (hi - lo)) * plotH;
     };
+    // Las marcas de todos los ejes caen a la misma altura: una sola rejilla
+    const gridN = scales[0].ticks.length - 1;
+    const gridY = Array.from({ length: gridN + 1 }, (_, i) => base - (i / gridN) * plotH);
     const { ticks: tt, step: tStep } = timeTicks(t0, t1, Math.max(2, Math.floor(plotW / (46 * fs))));
     // Marcas pequeñas intermedias (cada hora, o cada 6 h si las grandes son diarias)
     const minor = alignedTicks(t0, t1, tStep < 24 ? 1 : 6).filter((t) => !tt.includes(t));
@@ -271,14 +400,12 @@ export class AreaChart extends Sized {
     const tLabel = (t: number) =>
       tStep >= 24 || (multiDay && new Date(t).getHours() === 0) ? dayLabel(t) : hourLabel(t);
 
-    // Etiquetas del último valor (solo con una serie: con varias va en la leyenda y el globo)
-    const usedY: number[] = [];
-    const labelY = (y: number) => {
-      let v = Math.max(10, y - 12);
-      while (usedY.some((u) => Math.abs(u - v) < 14)) v += 14;
-      usedY.push(v);
-      return v;
-    };
+    const marks = this.marks(live, single, x, yOf, {
+      x: pad.l,
+      y: 0,
+      w: W - pad.l - (right ? pad.r : 2),
+      h: H - 13 * fs,
+    });
 
     // Globo: instante más cercano al puntero
     let hoverT: number | undefined;
@@ -310,19 +437,17 @@ export class AreaChart extends Sized {
           @pointerdown=${this.move}
           @pointerleave=${this.leave}
         >
-          ${(left?.ticks ?? []).map(
-            (v, i) =>
-              svg`<line x1=${pad.l} x2=${W - pad.r} y1=${yOf(left!.s)(v)} y2=${yOf(left!.s)(v)} class=${v === left!.lo ? "base" : "grid"}/>
-                <text x=${pad.l - 6} y=${yOf(left!.s)(v) + 3.5} text-anchor="end" class="axis" fill=${single || !left!.s.own ? "var(--text-faint)" : left!.s.color}>${left!.labels[i]}</text>`,
+          ${gridY.map(
+            (y, i) =>
+              svg`<line x1=${pad.l} x2=${W - pad.r} y1=${y} y2=${y} class=${i === 0 ? "base" : "grid"}/>`,
           )}
-          ${
-            left && left.lo !== left.ticks[0]
-              ? svg`<line x1=${pad.l} x2=${W - pad.r} y1=${pad.t + plotH} y2=${pad.t + plotH} class="base"/>`
-              : nothing
-          }
-          ${(right?.ticks ?? []).map(
-            (v, i) =>
-              svg`${v === right!.lo ? nothing : svg`<line x1=${pad.l} x2=${W - pad.r} y1=${yOf(right!.s)(v)} y2=${yOf(right!.s)(v)} class="grid"/>`}<text x=${W - pad.r + 6} y=${yOf(right!.s)(v) + 3.5} text-anchor="start" class="axis" fill=${right!.s.color}>${right!.labels[i]}</text>`,
+          ${(left?.labels ?? []).map(
+            (l, i) =>
+              svg`<text x=${pad.l - 6} y=${gridY[i] + 3.5 * fs} text-anchor="end" class="axis" fill=${single || !left!.s.own ? "var(--text-faint)" : left!.s.color}>${l}</text>`,
+          )}
+          ${(right?.labels ?? []).map(
+            (l, i) =>
+              svg`<text x=${W - pad.r + 6} y=${gridY[i] + 3.5 * fs} text-anchor="start" class="axis" fill=${right!.s.color}>${l}</text>`,
           )}
           ${minor.length < 100 ? minor.map((t) => svg`<line x1=${x(t)} x2=${x(t)} y1=${pad.t + plotH} y2=${pad.t + plotH + 4} class="minor"/>`) : nothing}
           ${tt.map(
@@ -335,10 +460,8 @@ export class AreaChart extends Sized {
             const y = yOf(s);
             const pts = s.data.map((p): [number, number] => [x(p[0]), y(p[1])]);
             const line = smoothPath(pts);
-            const base = pad.t + plotH;
             const area = `${line} L${pts[pts.length - 1][0]},${base} L${pts[0][0]},${base} Z`;
             const last = pts[pts.length - 1];
-            const lastV = s.data[s.data.length - 1][1];
             const gid = `${this.uidA}-${i}`;
             const fill = s.area ?? (single || s === live[0]);
             return svg`
@@ -352,10 +475,9 @@ export class AreaChart extends Sized {
               <path d=${line} fill="none" stroke=${s.color} stroke-width=${single ? 2.4 : 2.2} stroke-linecap="round" stroke-linejoin="round" stroke-dasharray=${s.dash ?? nothing} class=${s.dash ? "line dashed" : "line"}/>
               <circle cx=${last[0]} cy=${last[1]} r=${single ? 4.5 : 3.5} fill=${s.color} class="dot"/>
               ${single ? svg`<circle cx=${last[0]} cy=${last[1]} r="9" fill=${s.color} opacity="0.18" class="halo"/>` : nothing}
-              ${single ? this.extremes(s, pts, last[0], pad) : nothing}
-              ${single ? svg`<text x=${Math.min(last[0], W - 8)} y=${labelY(last[1])} text-anchor="end" class="val" fill=${s.color}>${fmt(lastV, this.digits)}${s.unit ?? ""}</text>` : nothing}
             `;
           })}
+          ${marks}
           ${
             hoverT !== undefined
               ? svg`<line x1=${x(hoverT)} x2=${x(hoverT)} y1=${pad.t} y2=${pad.t + plotH} class="cursor"/>
@@ -394,23 +516,119 @@ export class AreaChart extends Sized {
     `;
   }
 
-  /** Marca el máximo y el mínimo de la curva (si no están pegados al último punto). */
-  private extremes(s: AreaSeries, pts: [number, number][], lastX: number, pad: { l: number; r: number }) {
-    const vals = s.data.map((p) => p[1]);
-    const iMax = vals.indexOf(Math.max(...vals));
-    const iMin = vals.indexOf(Math.min(...vals));
-    if (iMax === iMin) return nothing;
-    const last = vals.length - 1;
-    const W = this.w;
-    const mark = (i: number, above: boolean) => {
-      if (i === last) return nothing;
-      const [px, py] = pts[i];
-      const anchor = px < pad.l + 30 ? "start" : px > W - pad.r - 30 ? "end" : "middle";
-      const showText = Math.abs(px - lastX) > 42;
-      return svg`<circle cx=${px} cy=${py} r="3" class="ext" stroke=${s.color}/>
-        ${showText ? svg`<text x=${px} y=${above ? py - 7 : py + 14} text-anchor=${anchor} class="extv" fill=${s.color}>${fmt(vals[i], this.digits)}${s.unit?.trim() ?? ""}</text>` : nothing}`;
-    };
-    return svg`${mark(iMax, true)}${mark(iMin, false)}`;
+  /**
+   * Marca el máximo y el mínimo de **cada** serie (punto + valor) y, con una sola serie, el último valor.
+   * Los rótulos se colocan con `LabelPlacer`: si el de una serie cae encima de otro (p. ej. dos mínimos en el
+   * mismo instante), prueba debajo, a un lado o más lejos; si no cabe en ningún sitio, queda solo el punto.
+   */
+  private marks(
+    live: AreaSeries[],
+    single: boolean,
+    x: (t: number) => number,
+    yOf: (s: AreaSeries) => (v: number) => number,
+    area: Box,
+  ) {
+    const fs = fsScale(this);
+    const placer = new LabelPlacer(area);
+    const h = 13 * fs;
+    const textW = (t: string, px = 10.5, weight = 600) => textWidth(this, t, px * fs, weight) + 3;
+    type Mark = { s: AreaSeries; px: number; py: number; v: number; kind: "max" | "min" };
+    const out: Mark[] = [];
+    const lastOf = (s: AreaSeries) => s.data[s.data.length - 1];
+    for (const s of live) {
+      const vals = s.data.map((p) => p[1]);
+      const hi = Math.max(...vals);
+      const lo = Math.min(...vals);
+      if (hi - lo < Math.pow(10, -this.digits) / 2) continue; // línea plana: nada que destacar
+      const y = yOf(s);
+      for (const [kind, v] of [
+        ["max", hi],
+        ["min", lo],
+      ] as const) {
+        const i = vals.indexOf(v);
+        // con una sola serie, si el extremo es el último punto ya lo rotula el valor actual
+        if (single && i === vals.length - 1) continue;
+        out.push({ s, px: x(s.data[i][0]), py: y(v), v, kind });
+      }
+    }
+    // Los puntos no se tapan con rótulos
+    for (const m of out) placer.block({ x: m.px - 4, y: m.py - 4, w: 8, h: 8 });
+    for (const s of live) {
+      const [t, v] = lastOf(s);
+      placer.block({ x: x(t) - 5, y: yOf(s)(v) - 5, w: 10, h: 10 });
+    }
+
+    // Último valor (solo con una serie: con varias va en la leyenda y el globo)
+    let now: unknown = nothing;
+    if (single) {
+      const s = live[0];
+      const [t, v] = lastOf(s);
+      const px = x(t);
+      const py = yOf(s)(v);
+      const txt = `${fmt(v, this.digits)}${s.unit ?? ""}`;
+      const w = textW(txt, 12, 700);
+      const hh = 15 * fs;
+      const b = placer.place([
+        { x: px - w, y: py - 9 - hh, w, h: hh },
+        { x: px - w, y: py + 9, w, h: hh },
+        { x: px - 12 - w, y: py - hh / 2, w, h: hh },
+        { x: px - w, y: py - 9 - 2 * hh, w, h: hh },
+      ]);
+      if (b)
+        now = svg`<text x=${b.x + b.w} y=${b.y + hh * 0.8} text-anchor="end" class="val" fill=${s.color}>${txt}</text>`;
+    }
+
+    const labels = out.map((m) => {
+      const txt = `${m.kind === "max" ? "▲" : "▼"}${fmt(m.v, this.digits)}${m.s.unit ?? ""}`;
+      const w = textW(txt);
+      const { px, py } = m;
+      const above = { x: px - w / 2, y: py - 7 - h, w, h };
+      const below = { x: px - w / 2, y: py + 7, w, h };
+      const right = { x: px + 8, y: py - h / 2, w, h };
+      const leftB = { x: px - 8 - w, y: py - h / 2, w, h };
+      const shift = (b: Box, dx: number, dy: number) => ({ ...b, x: b.x + dx, y: b.y + dy });
+      // Preferencia: por fuera de la curva (encima del máximo, debajo del mínimo), luego a los lados,
+      // en diagonal, más lejos y, como último recurso, por el otro lado
+      const out1 = m.kind === "max" ? above : below;
+      const in1 = m.kind === "max" ? below : above;
+      const dir = m.kind === "max" ? -1 : 1;
+      const b = placer.place([
+        out1,
+        right,
+        leftB,
+        shift(out1, w / 2 + 4, 0),
+        shift(out1, -w / 2 - 4, 0),
+        shift(right, 0, dir * h),
+        shift(leftB, 0, dir * h),
+        shift(out1, 0, dir * h),
+        shift(right, 0, -dir * h),
+        shift(leftB, 0, -dir * h),
+        in1,
+        shift(in1, w / 2 + 4, 0),
+        shift(in1, -w / 2 - 4, 0),
+        shift(out1, w + 8, dir * h),
+        shift(out1, -w - 8, dir * h),
+        shift(out1, 0, 2 * dir * h),
+        shift(in1, 0, -dir * h),
+      ]);
+      // Último recurso: el hueco libre más cercano alrededor del punto, unido a él con una línea fina
+      let far = false;
+      let bb = b;
+      if (!bb) {
+        const around: Box[] = [];
+        for (let i = -7; i <= 7; i++)
+          for (let j = -9; j <= 9; j++)
+            around.push({ x: px - w / 2 + (j * w) / 3, y: py - h / 2 + (i * h) / 1.5, w, h });
+        const d = (c: Box) => Math.hypot(c.x + w / 2 - px, c.y + h / 2 - py);
+        bb = placer.place(around.sort((a, c) => d(a) - d(c)));
+        far = !!bb;
+      }
+      if (!bb) return nothing;
+      const cx = Math.min(Math.max(px, bb.x), bb.x + bb.w);
+      const cy = Math.min(Math.max(py, bb.y), bb.y + bb.h);
+      return svg`${far ? svg`<line x1=${px} y1=${py} x2=${cx} y2=${cy} class="lead" stroke=${m.s.color}/>` : nothing}<text x=${bb.x} y=${bb.y + h * 0.8} class="extv" fill=${m.s.color}>${txt}</text>`;
+    });
+    return svg`${out.map((m) => svg`<circle cx=${m.px} cy=${m.py} r="3" class="ext" stroke=${m.s.color}/>`)}${labels}${now}`;
   }
 
   private renderLegend() {
@@ -459,6 +677,10 @@ export class AreaChart extends Sized {
       .ext {
         fill: var(--glass-strong);
         stroke-width: 1.6;
+      }
+      .lead {
+        stroke-width: 1;
+        stroke-dasharray: 2 2;
       }
       .extv {
         font-size: calc(10.5px * var(--fs-scale));
@@ -613,30 +835,38 @@ export class BarChart extends Sized {
     if (e.pointerType === "mouse") this.hoverIdx = undefined;
   };
 
+  private static readonly PAD_T = 16;
+  private static readonly PAD_B = 20;
+
+  /** Escala del eje vertical: desde 0 hasta una cifra redonda por encima de la barra más alta. */
+  private scale(): AxisScale {
+    const fs = fsScale(this);
+    const max = Math.max(0.001, ...this.bars.flatMap((b) => b.values));
+    const [nMin, nMax] = tickRange(this.height - BarChart.PAD_T - BarChart.PAD_B, fs);
+    return alignedScales([{ min: 0, max, zero: true }], nMin, nMax)[0];
+  }
+
   /** Con altura suficiente hay eje vertical con valores a la izquierda. */
   private gutter() {
     if (this.height < 90) return { l: 0, r: 0 };
-    const max = Math.max(0.001, ...this.bars.flatMap((b) => b.values));
-    const { step } = niceTicks(0, max, 3);
-    const top = Math.ceil(max / step - 1e-9) * step;
-    const dec = decimals(step);
-    return { l: `${fmt(top, dec)}`.length * 6.3 * fsScale(this) + 10, r: 0 };
+    const sc = this.scale();
+    const len = Math.max(...sc.ticks.map((v) => fmt(v, sc.dec).length));
+    return { l: len * 6.3 * fsScale(this) + 10, r: 0 };
   }
 
   render() {
     const W = this.w;
     const H = this.height;
     const fs = fsScale(this);
-    const padB = 20;
-    const padT = 16;
+    const padB = BarChart.PAD_B;
+    const padT = BarChart.PAD_T;
     const n = this.bars.length;
     if (!n) return html`<div class="empty" style="height:${H}px">Sin datos todavía</div>`;
     const k = Math.max(1, ...this.bars.map((b) => b.values.length));
     const rawMax = Math.max(0.001, ...this.bars.flatMap((b) => b.values));
     const axis = H >= 90;
-    const { ticks, step } = niceTicks(0, rawMax, 3);
-    const dec = decimals(step);
-    const max = axis ? Math.max(step, Math.ceil(rawMax / step - 1e-9) * step) : rawMax;
+    const sc = this.scale();
+    const max = axis ? sc.hi : rawMax;
     const g = this.gutter();
     const plotW = W - g.l - g.r;
     const slot = plotW / n;
@@ -673,13 +903,11 @@ export class BarChart extends Sized {
           </defs>
           ${
             axis
-              ? ticks
-                  .filter((v) => v <= max + 1e-9)
-                  .map((v) => {
-                    const y = H - padB - (v / max) * plotH;
-                    return svg`<line x1=${g.l} x2=${W} y1=${y} y2=${y} class=${v === 0 ? "base" : "grid"}/>
-                      <text x=${g.l - 6} y=${y + 3.5} text-anchor="end" class="axis">${fmt(v, dec)}</text>`;
-                  })
+              ? sc.ticks.map((v) => {
+                  const y = H - padB - (v / max) * plotH;
+                  return svg`<line x1=${g.l} x2=${W} y1=${y} y2=${y} class=${v === 0 ? "base" : "grid"}/>
+                      <text x=${g.l - 6} y=${y + 3.5 * fs} text-anchor="end" class="axis">${fmt(v, sc.dec)}</text>`;
+                })
               : nothing
           }
           ${hov !== undefined ? svg`<rect x=${g.l + slot * hov} y=${padT - 4} width=${slot} height=${plotH + 4} rx="6" class="hov"/>` : nothing}

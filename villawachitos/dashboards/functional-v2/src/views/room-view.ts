@@ -444,7 +444,7 @@ export class RoomView extends LitElement {
           }
         </div>
         <fv2-area-chart
-          .height=${90}
+          .height=${110}
           .series=${[
             {
               data: this.climate[r.temperature] ?? [],

@@ -485,7 +485,7 @@ export class DeviceCard extends LitElement {
               ${this.stat("Congelador", `${fmt(num(h, s.freezer), 0)}°`, `objetivo ${fmt(num(h, s.freezerTarget), 0)}°`, "var(--lilac)")}
             </div>
             <fv2-area-chart
-              .height=${80}
+              .height=${100}
               .digits=${0}
               .series=${[
                 {
@@ -693,7 +693,7 @@ export class DeviceCard extends LitElement {
               ></button>
             </div>
             <fv2-area-chart
-              .height=${70}
+              .height=${100}
               .digits=${0}
               .trend=${false}
               .series=${[{ data: this.series[d.power] ?? [], color: "var(--sky)", unit: " W", label: "Potencia" }]}
@@ -1100,7 +1100,7 @@ export class DeviceCard extends LitElement {
         </div>
         <span class="sub">Temperatura del agua · últimas 24 h</span>
         <fv2-area-chart
-          .height=${90}
+          .height=${110}
           .digits=${0}
           .series=${[
             { data: this.wh.temp, color: "var(--sky)", unit: "°", label: "Agua" },
@@ -1230,7 +1230,7 @@ export class DeviceCard extends LitElement {
         </button>
         <span class="sub">Batería y producción · últimas 24 h</span>
         <fv2-area-chart
-          .height=${90}
+          .height=${110}
           .digits=${0}
           .series=${[
             { data: this.series[s.soc] ?? [], color: "var(--sage)", unit: " %", own: true, label: "Batería" },

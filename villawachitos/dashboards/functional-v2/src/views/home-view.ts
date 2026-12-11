@@ -320,13 +320,13 @@ export class HomeView extends LitElement {
           </div>
         </div>
         <fv2-area-chart
-          .height=${70}
+          .height=${100}
           .digits=${0}
           .series=${[{ data: this.hours[s.soc] ?? [], color, unit: " %" }]}
         ></fv2-area-chart>
         <span class="faint chart-lbl">${icon(mdiSolarPowerVariant)} Generación solar · 24 h</span>
         <fv2-area-chart
-          .height=${70}
+          .height=${100}
           .digits=${1}
           .trend=${false}
           .series=${[{ data: this.hours[s.pv] ?? [], color: "var(--amber)", unit: " kW" }]}
@@ -624,7 +624,7 @@ export class HomeView extends LitElement {
         ${
           temps.length > 1
             ? html`<fv2-area-chart
-                  .height=${70}
+                  .height=${100}
                   .digits=${0}
                   .series=${[
                     { data: temps, color: "var(--terracotta)", unit: "°", label: "Temperatura" },

@@ -196,10 +196,11 @@ export class ForecastChart extends LitElement {
       (h) =>
         svg`<text x=${cx(h)} y=${H - 4} text-anchor="middle" class="ax ${h <= curH && curH < h + 3 ? "cur" : ""}">${h}h</text>`,
     );
-    // Eje vertical: líneas horizontales discretas cada 2, 5 o 10 °C y su valor a la izquierda
+    // Eje vertical: líneas horizontales discretas cada 1, 2, 5 o 10 °C (el paso más fino que deja ≥ 16 px
+    // entre marcas) y su valor a la izquierda
     const topT = tmin + (plot - reserve) / k;
     const baseT = tmin - reserve / k;
-    const step = [1, 2, 5, 10].find((s) => (topT - baseT) / s <= 5) ?? 10;
+    const step = [1, 2, 5, 10].find((s) => s * k >= 16) ?? 10;
     const ticks: number[] = [];
     for (let v = Math.ceil(baseT / step) * step; v <= topT; v += step) ticks.push(v);
     const grid = svg`
