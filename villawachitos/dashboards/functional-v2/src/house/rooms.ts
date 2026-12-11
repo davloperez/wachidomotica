@@ -640,12 +640,6 @@ export function deviceSpot(d: DeviceDef): [number, number, number] | undefined {
   return DEVICE_SPOTS[d.type];
 }
 
-/** Sensores de fugas de agua sin estancia asignada (zigbee). */
-export const EXTRA_LEAKS = [
-  "binary_sensor.0xa4c1380e560ce904_water_leak",
-  "binary_sensor.0xa4c138c3d63ea15c_water_leak",
-];
-
 /** Script de Home Assistant que lo apaga todo (botón de la vista general). */
 export const ALL_OFF_SCRIPT = "script.apagar_todo";
 

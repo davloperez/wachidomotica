@@ -10,7 +10,6 @@
  */
 import type { HomeAssistant } from "../types";
 import {
-  EXTRA_LEAKS,
   FRIDGE,
   ROOMS_DEF,
   ENERGY,
@@ -82,7 +81,6 @@ function devicesOf<T extends DeviceDef["type"]>(
 
 const leakSensors = (): (readonly [string, string | undefined])[] => [
   ...ROOMS_DEF.flatMap((r) => (r.leaks ?? []).map((l) => [l, r.id] as const)),
-  ...EXTRA_LEAKS.map((l) => [l, undefined] as const),
 ];
 const doors = () => ROOMS_DEF.flatMap((r) => (r.doors ?? []).map((d) => ({ ...d, room: r.id })));
 const gates = () => devicesOf("gates").flatMap(({ room, dev }) => dev.gates.map((g) => ({ ...g, room })));

@@ -15,14 +15,12 @@ import {
   mdiWashingMachine,
   mdiSmokeDetectorVariant,
   mdiWaterAlertOutline,
-  mdiMapMarkerQuestionOutline,
 } from "@mdi/js";
 import type { HomeAssistant } from "../types";
 import { ALARM_ES, fmt, isOn, num, st } from "../lib/ha";
 import { POOL, WALLS, type Rect } from "../plan/house-plan";
 import {
   ENERGY,
-  EXTRA_LEAKS,
   ROOMS_DEF,
   TV,
   WATER_HEATER,
@@ -127,17 +125,6 @@ const MEDIA: { room: string; entity: string; name: string }[] = [
 ];
 
 export const ALARM = "alarm_control_panel.alarma_vivienda";
-
-/** Grupo de la lista para lo que aún no tiene estancia en Home Assistant. */
-const UNPLACED: RoomDef = {
-  id: "sin_ubicar",
-  name: "Sin ubicación",
-  icon: mdiMapMarkerQuestionOutline,
-  rects: [],
-  lights: [],
-  covers: [],
-  devices: [],
-};
 
 const DEVICE_LAYER: Record<DeviceDef["type"], LayerId[]> = {
   hvac: ["clima"],
@@ -318,19 +305,6 @@ export function layerItems(layer: LayerId): LayerItem[] {
           pos: spot(m.entity),
         });
   }
-  // Sensores de agua zigbee sin estancia conocida: solo en la lista, sin marcador
-  if (layer === "seguridad")
-    EXTRA_LEAKS.forEach((id, i) =>
-      out.push({
-        key: id,
-        room: UNPLACED,
-        name: `Sensor de agua ${i + 1}`,
-        kind: "row",
-        row: "leak",
-        entity: id,
-        icon: mdiWaterAlertOutline,
-      }),
-    );
   return out;
 }
 

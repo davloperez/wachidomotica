@@ -341,8 +341,6 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
     "binary_sensor.sensor_agua_dreame_water_leak",
     "binary_sensor.sensor_agua_lavadero_water_leak",
     "binary_sensor.sensor_agua_osmosis_water_leak",
-    "binary_sensor.0xa4c1380e560ce904_water_leak",
-    "binary_sensor.0xa4c138c3d63ea15c_water_leak",
   ])
     set(id, "off", { device_class: "moisture" }, ago(600));
   for (const r of ROOMS_DEF)
