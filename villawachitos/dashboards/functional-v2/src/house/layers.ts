@@ -102,14 +102,14 @@ const SPOTS: Record<string, [number, number, number]> = {
   // Cortinas del salón, delante de la puerta grande (balconeras 1 y 2) y de la pequeña (balconera 3)
   "cover.cortina_grande_salon": [-3.6, 1.2, 3.4],
   "cover.cortina_pequena_salon": [-0.07, 1.2, 3.4],
-  // Fugas, puerta principal y alarma
+  // Fugas, puerta exterior del lavadero y alarma
   "binary_sensor.sensor_agua_dreame_water_leak": [0.6, 0.3, -1.25],
   // Lavadero: en el suelo, junto al descalcificador y la lavadora
   "binary_sensor.sensor_agua_lavadero_water_leak": [-6.9, 0.1, -1.5],
   // Cocina: bajo el fregadero, junto a la ósmosis
   "binary_sensor.sensor_agua_osmosis_water_leak": [-5.9, 0.3, 2.1],
   "binary_sensor.sensor_humo_smoke": [-5.2, 2.4, 2.2],
-  "binary_sensor.sensor_puerta_principal_contact": [-4.8, 1.3, -4.04],
+  "binary_sensor.sensor_puerta_exterior_lavadero_contact": [-7.68, 1.3, -0.1],
   "alarm_control_panel.alarma_vivienda": [-4.1, 1.5, -2.6],
   // Cámaras exteriores
   "binary_sensor.cam_garaje_motion": [-8.8, 2.4, -8.6],

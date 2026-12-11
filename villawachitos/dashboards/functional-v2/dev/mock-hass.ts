@@ -306,7 +306,7 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
   set("automation.encendido_y_apagado_automatico_de_depuradora_de_la_piscina", "on");
   set("binary_sensor.sensor_puerta_garaje_1_contact", "off", {}, ago(95));
   set("binary_sensor.sensor_puerta_garaje_2_contact", "on", {}, ago(4));
-  set("binary_sensor.sensor_puerta_principal_contact", "off", {}, ago(30));
+  set("binary_sensor.sensor_puerta_exterior_lavadero_contact", "off", {}, ago(30));
   set("lock.jardin_norte_portero_automatico_exterior_duox_zero", "locked");
   // Portero Fermax DuoX: el evento guarda la hora del último timbrazo
   set("event.jardin_norte_portero_automatico_exterior_duox_doorbell", ago(300), { event_type: "ring" });

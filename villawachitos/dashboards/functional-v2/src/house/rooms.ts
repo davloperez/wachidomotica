@@ -290,7 +290,6 @@ export const ROOMS_DEF: RoomDef[] = [
     covers: [],
     // El control y termostato del aire acondicionado está en el armario del recibidor
     devices: [{ type: "hvac", entity: "climate.aidoo_28_cc_ff_82_82_6f", name: "Climatización" }],
-    doors: [{ entity: "binary_sensor.sensor_puerta_principal_contact", name: "Puerta principal" }],
   },
   {
     id: "lavadero",
@@ -299,6 +298,9 @@ export const ROOMS_DEF: RoomDef[] = [
     rects: rectOf("Lavadero"),
     lights: [{ entity: "light.salon_esp_entrada_luz_techo_lavadero", name: "Luz Techo" }],
     covers: [],
+    doors: [
+      { entity: "binary_sensor.sensor_puerta_exterior_lavadero_contact", name: "Puerta exterior lavadero" },
+    ],
     devices: [
       { type: "energy", name: "Instalación solar" },
       {

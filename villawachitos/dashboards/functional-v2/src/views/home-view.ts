@@ -390,7 +390,7 @@ export class HomeView extends LitElement {
     const openNames = names(a?.attributes.open_sensors);
     const bypassed = names(a?.attributes.bypassed_sensors);
     const gates = ROOMS_DEF.flatMap((r) => r.devices).flatMap((d) => (d.type === "gates" ? d.gates : []));
-    const door = st(this.hass, "binary_sensor.sensor_puerta_principal_contact");
+    const door = st(this.hass, "binary_sensor.sensor_puerta_exterior_lavadero_contact");
     const cams = ROOMS_DEF.flatMap((r) => r.devices).flatMap((d) => (d.type === "cameras" ? d.cameras : []));
     const seen = cams.filter((c) => isOn(this.hass, c.person) || isOn(this.hass, c.cat));
     return html`
@@ -438,8 +438,8 @@ export class HomeView extends LitElement {
               <b>${!e || isUnavailable(e) ? "—" : open ? "Abierta" : "Cerrada"}</b>
             </div>`;
           })}
-          <div class="mini-stat ${door?.state === "on" ? "warn" : ""}" @click=${() => this.go("entrada")}>
-            <span class="faint">Puerta casa</span>
+          <div class="mini-stat ${door?.state === "on" ? "warn" : ""}" @click=${() => this.go("lavadero")}>
+            <span class="faint">Puerta lavadero</span>
             <b
               >${!door || door.state === "unavailable" ? "—" : door.state === "on" ? "Abierta" : "Cerrada"}</b
             >
