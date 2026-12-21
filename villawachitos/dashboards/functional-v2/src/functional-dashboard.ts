@@ -188,6 +188,7 @@ export class FunctionalDashboard extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     window.removeEventListener("keydown", this.onKey);
+    this.renderRoot.removeEventListener("mousedown", this.noFocusScroll, true);
     this.removeEventListener("open-cameras", this.onOpenCameras as EventListener);
     window.removeEventListener("resize", this.fit);
     this.fitTimers.forEach((t) => window.clearTimeout(t));
@@ -202,9 +203,20 @@ export class FunctionalDashboard extends LitElement {
     plan?.addEventListener("pointerdown", this.onEditDown as EventListener, true);
     plan?.addEventListener("click", this.onEditClick, true);
     plan?.addEventListener("dblclick", this.onEditDouble, true);
+    this.renderRoot.addEventListener("mousedown", this.noFocusScroll, true);
     // Paneles que arrancan en una estancia: su pestaña de la barra inferior, a la vista
     if (this.view !== HOME) this.toTop();
   }
+
+  /**
+   * Pulsar un botón le da el foco y el navegador desplaza su contenedor para mostrarlo entero: en las hojas
+   * (robot, luces…) la hoja se movía justo al tocar «Limpiar» y la pulsación se perdía. Sin foco por ratón o
+   * toque no hay desplazamiento; el teclado sigue pudiendo enfocar los botones (`:focus-visible`).
+   */
+  private noFocusScroll = (e: Event): void => {
+    const t = e.composedPath()[0];
+    if (t instanceof Element && t.closest("button, [role=button]")) e.preventDefault();
+  };
 
   private fitTimers: number[] = [];
 

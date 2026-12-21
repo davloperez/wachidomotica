@@ -527,6 +527,7 @@ export class LightSheet extends LitElement {
       .scrim {
         position: absolute;
         inset: 0;
+        touch-action: none;
         background: var(--bg);
         animation: fade 400ms ease forwards;
       }
@@ -540,6 +541,8 @@ export class LightSheet extends LitElement {
         width: min(440px, calc(100% - 32px));
         max-height: calc(100% - 64px);
         overflow-y: auto;
+        overscroll-behavior: contain;
+        overflow-anchor: none;
         padding: var(--space-4);
         display: grid;
         gap: var(--space-3);

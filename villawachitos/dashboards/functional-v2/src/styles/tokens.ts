@@ -195,6 +195,8 @@ export const shared = css`
     all: unset;
     cursor: pointer;
     box-sizing: border-box;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
   button:focus-visible {
     outline: 2px solid var(--sage);

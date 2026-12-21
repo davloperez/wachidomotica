@@ -48,6 +48,7 @@ export const sheetStyles = css`
     inset: 0;
     background: var(--bg);
     animation: fade 400ms ease forwards;
+    touch-action: none;
   }
   @keyframes fade {
     from {
@@ -59,6 +60,9 @@ export const sheetStyles = css`
     width: min(980px, calc(100% - 32px));
     max-height: calc(100% - 48px);
     overflow-y: auto;
+    /* Un toque no debe mover la hoja: sin encadenar el scroll al fondo ni reajustes por cambios de contenido */
+    overscroll-behavior: contain;
+    overflow-anchor: none;
     padding: var(--space-4);
     display: grid;
     /* minmax(0, …): sin esto el contenido ancho (textos, gráficas) ensancha la hoja más allá de la pantalla */
