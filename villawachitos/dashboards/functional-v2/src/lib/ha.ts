@@ -15,6 +15,18 @@ export function isOn(hass: HomeAssistant | undefined, id: string | undefined): b
   return st(hass, id)?.state === "on";
 }
 
+/**
+ * El robot ya tiene una tarea lanzada pero sigue en la base (prepara las mopas, se llena de agua…): su estado es
+ * `docked`, pero el atributo `started` está activo. Para el usuario la limpieza ya está en marcha.
+ */
+export function vacuumPreparing(e: HassEntity | undefined): boolean {
+  return (
+    (e?.state === "docked" || e?.state === "idle") &&
+    e.attributes.started === true &&
+    e.attributes.has_error !== true
+  );
+}
+
 export function isUnavailable(e: HassEntity | undefined): boolean {
   return !e || e.state === "unavailable" || e.state === "unknown";
 }

@@ -16,7 +16,7 @@ import {
 
 import type { HassEntity, HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
-import { fmt, icon, num, st } from "../lib/ha";
+import { fmt, icon, num, st, vacuumPreparing } from "../lib/ha";
 import { VACUUM } from "../house/rooms";
 import { PORCH, ROOMS } from "../plan/house-plan";
 import { sheetStyles } from "./solar-sheet";
@@ -516,7 +516,8 @@ export class VacuumSheet extends LitElement {
     const a = e?.attributes ?? {};
     const bat = num(h, V.battery);
     const running = s === "cleaning";
-    const active = running || s === "paused" || s === "returning";
+    const preparing = vacuumPreparing(e);
+    const active = running || preparing || s === "paused" || s === "returning";
     const room = st(h, V.room)?.state;
     const progress = num(h, V.progress);
     const hasMop = a.mop_pad !== false;
@@ -534,7 +535,7 @@ export class VacuumSheet extends LitElement {
             <h3>Robot aspirador</h3>
             <span class="muted">
               ${[
-                STATE_ES[s] ?? s,
+                preparing ? "Preparando la limpieza" : (STATE_ES[s] ?? s),
                 active && room && room !== "unknown" ? this.roomLabel(room) : "",
                 active && a.cleaning_time ? `${a.cleaning_time} min · ${a.cleaned_area ?? 0} m²` : "",
                 active && progress !== undefined ? `${Math.round(progress)} %` : "",
@@ -546,9 +547,13 @@ export class VacuumSheet extends LitElement {
           </div>
           ${
             active
-              ? html`<button class="btn" @click=${() => this.live(running ? "pause" : "start")}>
-                    ${icon(running ? mdiPause : mdiPlay)} ${running ? "Pausar" : "Reanudar"}
-                  </button>
+              ? html`${
+                    preparing
+                      ? nothing
+                      : html`<button class="btn" @click=${() => this.live(running ? "pause" : "start")}>
+                          ${icon(running ? mdiPause : mdiPlay)} ${running ? "Pausar" : "Reanudar"}
+                        </button>`
+                  }
                   <button class="btn danger" @click=${() => this.live("stop")}>
                     ${icon(mdiStop)} Parar
                   </button>`

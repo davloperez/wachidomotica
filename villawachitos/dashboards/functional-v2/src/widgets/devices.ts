@@ -37,6 +37,7 @@ import {
   mdiVolumeOff,
   mdiVolumePlus,
   mdiWashingMachine,
+  mdiStop,
   mdiWaterBoiler,
   mdiWaterBoilerAlert,
 } from "@mdi/js";
@@ -45,7 +46,19 @@ import { shared } from "../styles/tokens";
 import type { Slider } from "./slider";
 import "./slider";
 import { camAlert } from "../lib/cameras";
-import { HVAC_ES, call, fmt, icon, isOn, isUnavailable, moreInfo, num, relTime, st } from "../lib/ha";
+import {
+  HVAC_ES,
+  call,
+  fmt,
+  icon,
+  isOn,
+  isUnavailable,
+  moreInfo,
+  num,
+  relTime,
+  st,
+  vacuumPreparing,
+} from "../lib/ha";
 import {
   attributeSeries,
   dailyChange,
@@ -112,7 +125,8 @@ export function deviceBrief(h: HomeAssistant | undefined, d: DeviceDef): string 
       const s = st(h, d.entity)?.state ?? "";
       const bat = num(h, d.battery);
       if (vacuumProblems(h, d.entity).length) return "Robot · ¡error!";
-      return `${VACUUM_ES[s] ?? s}${bat !== undefined ? ` · ${bat} %` : ""}`;
+      const label = vacuumPreparing(st(h, d.entity)) ? "Preparando limpieza" : (VACUUM_ES[s] ?? s);
+      return `${label}${bat !== undefined ? ` · ${bat} %` : ""}`;
     }
     case "printer": {
       const s = st(h, d.entity)?.state ?? "unavailable";
@@ -449,17 +463,24 @@ export class DeviceCard extends LitElement {
         const e = st(h, d.entity);
         const bat = num(h, d.battery);
         const cleaning = e?.state === "cleaning";
+        const preparing = vacuumPreparing(e);
         return {
           entity: d.entity,
-          active: cleaning,
-          status: `${VACUUM_ES[e?.state ?? ""] ?? e?.state ?? "—"}${bat !== undefined ? ` · ${bat} %` : ""}`,
+          active: cleaning || preparing,
+          status: `${preparing ? "Preparando limpieza" : (VACUUM_ES[e?.state ?? ""] ?? e?.state ?? "—")}${bat !== undefined ? ` · ${bat} %` : ""}`,
           body: html`<div class="actions">
-            <button
-              class="btn ${cleaning ? "" : "primary"}"
-              @click=${() => call(h, "vacuum", cleaning ? "pause" : "start", { entity_id: d.entity })}
-            >
-              ${icon(cleaning ? mdiPause : mdiPlay)} ${cleaning ? "Pausar" : "Limpiar"}
-            </button>
+            ${
+              preparing
+                ? html`<button class="btn" @click=${() => call(h, "vacuum", "stop", { entity_id: d.entity })}>
+                    ${icon(mdiStop)} Cancelar
+                  </button>`
+                : html`<button
+                    class="btn ${cleaning ? "" : "primary"}"
+                    @click=${() => call(h, "vacuum", cleaning ? "pause" : "start", { entity_id: d.entity })}
+                  >
+                    ${icon(cleaning ? mdiPause : mdiPlay)} ${cleaning ? "Pausar" : "Limpiar"}
+                  </button>`
+            }
             <button class="btn" @click=${() => call(h, "vacuum", "return_to_base", { entity_id: d.entity })}>
               ${icon(mdiHomeImportOutline)} A la base
             </button>

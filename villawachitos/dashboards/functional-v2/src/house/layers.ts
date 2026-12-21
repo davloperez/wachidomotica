@@ -17,7 +17,7 @@ import {
   mdiWaterAlertOutline,
 } from "@mdi/js";
 import type { HomeAssistant } from "../types";
-import { ALARM_ES, fmt, isOn, num, st } from "../lib/ha";
+import { ALARM_ES, fmt, isOn, num, st, vacuumPreparing } from "../lib/ha";
 import { POOL, WALLS, type Rect } from "../plan/house-plan";
 import {
   ENERGY,
@@ -353,7 +353,7 @@ export function itemActive(h: HomeAssistant | undefined, it: LayerItem): boolean
         case "waterheater":
           return isOn(h, WATER_HEATER.sensors.heating);
         case "vacuum":
-          return st(h, d.entity)?.state === "cleaning";
+          return st(h, d.entity)?.state === "cleaning" || vacuumPreparing(st(h, d.entity));
         case "dishwasher":
           return (st(h, d.state)?.state ?? "").toLowerCase() === "run";
         case "airfryer":
