@@ -101,7 +101,9 @@ Para que al hacer scroll con el dedo no se mueva nada sin querer, los deslizador
 las luces, intervalo de dosificación) **no responden a un simple toque ni a un arrastre vertical**. Para cambiarlos hay
 que agarrar el pomo y arrastrar en horizontal, o mantener pulsado ~0,3 s sobre la barra (el pomo crece al activarse).
 Con ratón funcionan como siempre. Las persianas y cortinas no llevan deslizador: tienen los botones de abrir, parar y
-cerrar y los de posición rápida 0, 25, 50, 75 y 100 %.
+cerrar y los de posición rápida 0, 25, 50, 75 y 100 %. En el **Salón**, cada tarjeta lleva arriba una fila de grupo
+(«Todas las persianas», el grupo `cover.persianas_salon` de HA, y «Todas las cortinas», que mueve las dos cortinas a la
+vez y muestra la apertura media) con los mismos botones y posiciones; debajo siguen las individuales.
 
 ### Animaciones de lo que está activo
 

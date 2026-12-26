@@ -77,6 +77,57 @@ export async function call(
   }
 }
 
+/** Estado de una persiana/cortina, o de un grupo «virtual» (varias entidades sin entidad de grupo en HA). */
+export interface CoverView {
+  unavailable: boolean;
+  /** `open`, `closed`, `opening`, `closing` u otro estado crudo */
+  state: string;
+  /** Apertura 0–100 (media si es un grupo) */
+  pos: number;
+}
+
+/**
+ * Lee una cubierta. Con `members` (grupo virtual) la posición es la media de los miembros disponibles y
+ * el estado `opening`/`closing` si alguno se está moviendo; sin `members` lee la entidad tal cual.
+ */
+export function coverView(hass: HomeAssistant | undefined, entity: string, members: string[] = []): CoverView {
+  const read = (e: HassEntity | undefined) =>
+    (e?.attributes.current_position as number | undefined) ?? (e?.state === "open" ? 100 : 0);
+  if (!members.length) {
+    const e = st(hass, entity);
+    return { unavailable: isUnavailable(e), state: e?.state ?? "unknown", pos: read(e) };
+  }
+  const list = members.map((m) => st(hass, m)).filter((e) => !isUnavailable(e));
+  if (!list.length) return { unavailable: true, state: "unavailable", pos: 0 };
+  const pos = list.reduce((a, e) => a + read(e), 0) / list.length;
+  const state = list.some((e) => e!.state === "opening")
+    ? "opening"
+    : list.some((e) => e!.state === "closing")
+      ? "closing"
+      : pos > 0
+        ? "open"
+        : "closed";
+  return { unavailable: false, state, pos };
+}
+
+/** Pausa entre cortinas de un grupo: las de Zigbee pierden órdenes que llegan a la vez y a veces solo se mueve una. */
+const COVER_STAGGER_MS = 600;
+
+/** Llama a un servicio `cover.*` sobre una entidad, o uno tras otro sobre cada miembro de un grupo virtual. */
+export async function callCover(
+  hass: HomeAssistant | undefined,
+  service: string,
+  entity: string,
+  members: string[] = [],
+  data: Record<string, unknown> = {},
+): Promise<void> {
+  const ids = members.length ? members : [entity];
+  for (const [i, id] of ids.entries()) {
+    if (i) await new Promise((r) => setTimeout(r, COVER_STAGGER_MS));
+    await call(hass, "cover", service, { entity_id: id, ...data });
+  }
+}
+
 /**
  * Enciende, apaga o alterna «luces» del panel. Casi todas son `light.*`, pero algunos enchufes que
  * se manejan como una luz más (el árbol de Navidad) son `switch.*`: se agrupan por dominio y a los

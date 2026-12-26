@@ -2,10 +2,6 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import {
-  mdiArrowCollapseDown,
-  mdiArrowCollapseHorizontal,
-  mdiArrowCollapseUp,
-  mdiArrowExpandHorizontal,
   mdiArrowLeft,
   mdiBlindsHorizontal,
   mdiCurtains,
@@ -285,7 +281,7 @@ export class RoomView extends LitElement {
   private coversCard(avg?: number) {
     const r = this.room!;
     const covers = r.covers.filter((c) => !c.curtain);
-    const ids = covers.map((c) => c.entity);
+    const g = r.blindsGroup;
     return html`
       <section class="glass card" style="--d:1">
         <header class="card-head">
@@ -294,27 +290,16 @@ export class RoomView extends LitElement {
             <b>Persianas</b>
             <span>${avg !== undefined ? `${avg} % de apertura` : ""}</span>
           </div>
-          ${
-            ids.length > 1
-              ? html`
-                  <button
-                    class="round sm"
-                    title="Subir todas"
-                    @click=${() => call(this.hass, "cover", "open_cover", { entity_id: ids })}
-                  >
-                    ${icon(mdiArrowCollapseUp)}
-                  </button>
-                  <button
-                    class="round sm"
-                    title="Bajar todas"
-                    @click=${() => call(this.hass, "cover", "close_cover", { entity_id: ids })}
-                  >
-                    ${icon(mdiArrowCollapseDown)}
-                  </button>
-                `
-              : nothing
-          }
         </header>
+        ${g
+          ? html`<fv2-cover
+              data-key=${g.entity ?? "group"}
+              .hass=${this.hass}
+              .entity=${g.entity ?? ""}
+              .members=${g.entity ? [] : (g.members ?? [])}
+              .name=${g.name}
+            ></fv2-cover>`
+          : nothing}
         ${covers.map((c) => html`<fv2-cover data-key=${c.entity} .hass=${this.hass} .entity=${c.entity} .name=${c.name}></fv2-cover>`)}
       </section>
     `;
@@ -323,7 +308,7 @@ export class RoomView extends LitElement {
   /** Cortinas: se abren en horizontal, así que llevan su propia tarjeta (abrir / cerrar en vez de subir / bajar). */
   private curtainsCard() {
     const curtains = this.room!.covers.filter((c) => c.curtain);
-    const ids = curtains.map((c) => c.entity);
+    const g = this.room!.curtainsGroup;
     return html`
       <section class="glass card" style="--d:1">
         <header class="card-head">
@@ -331,27 +316,16 @@ export class RoomView extends LitElement {
           <div class="grow ttl">
             <b>Cortinas</b>
           </div>
-          ${
-            ids.length > 1
-              ? html`
-                  <button
-                    class="round sm"
-                    title="Abrir todas"
-                    @click=${() => call(this.hass, "cover", "open_cover", { entity_id: ids })}
-                  >
-                    ${icon(mdiArrowExpandHorizontal)}
-                  </button>
-                  <button
-                    class="round sm"
-                    title="Cerrar todas"
-                    @click=${() => call(this.hass, "cover", "close_cover", { entity_id: ids })}
-                  >
-                    ${icon(mdiArrowCollapseHorizontal)}
-                  </button>
-                `
-              : nothing
-          }
         </header>
+        ${g
+          ? html`<fv2-curtain
+              data-key=${g.entity ?? "group"}
+              .hass=${this.hass}
+              .entity=${g.entity ?? ""}
+              .members=${g.entity ? [] : (g.members ?? [])}
+              .name=${g.name}
+            ></fv2-curtain>`
+          : nothing}
         ${curtains.map((c) => html`<fv2-curtain data-key=${c.entity} .hass=${this.hass} .entity=${c.entity} .name=${c.name}></fv2-curtain>`)}
       </section>
     `;

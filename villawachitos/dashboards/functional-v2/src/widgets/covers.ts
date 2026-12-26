@@ -3,7 +3,7 @@ import { customElement, property } from "lit/decorators.js";
 import { mdiArrowCollapseDown, mdiArrowCollapseUp, mdiStop } from "@mdi/js";
 import type { HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
-import { call, icon, isUnavailable, st } from "../lib/ha";
+import { callCover, coverView, icon } from "../lib/ha";
 
 /** Posiciones rápidas (% de apertura). */
 const PRESETS = [0, 25, 50, 75, 100];
@@ -21,15 +21,17 @@ export class CoverControl extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @property() entity = "";
   @property() name = "";
+  /** Grupo virtual: si hay miembros, el estado es su media y las órdenes van a cada uno */
+  @property({ attribute: false }) members: string[] = [];
 
   render() {
-    const e = st(this.hass, this.entity);
-    const na = isUnavailable(e);
-    const real = (e?.attributes.current_position as number | undefined) ?? (e?.state === "open" ? 100 : 0);
+    const v = coverView(this.hass, this.entity, this.members);
+    const na = v.unavailable;
+    const real = v.pos;
     const pos = real;
-    const moving = e?.state === "opening" || e?.state === "closing";
+    const moving = v.state === "opening" || v.state === "closing";
     const svc = (s: string, data: Record<string, unknown> = {}) =>
-      call(this.hass, "cover", s, { entity_id: this.entity, ...data });
+      callCover(this.hass, s, this.entity, this.members, data);
     return html`
       <div class="row ${na ? "na" : ""}">
         <div class="window" aria-hidden="true">
@@ -39,7 +41,7 @@ export class CoverControl extends LitElement {
         <div class="info">
           <b>${this.name}</b>
           <span class="muted"
-            >${na ? "Sin conexión" : `${LABEL[e!.state] ?? e!.state} · ${Math.round(pos)} %`}</span
+            >${na ? "Sin conexión" : `${LABEL[v.state] ?? v.state} · ${Math.round(pos)} %`}</span
           >
         </div>
         <div class="btns">

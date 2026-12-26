@@ -50,6 +50,15 @@ export interface CoverDef {
   curtain?: boolean;
 }
 
+/** Grupo de persianas o de cortinas de una estancia: una fila propia, por encima de las individuales. */
+export interface CoverGroupDef {
+  /** Entidad `cover.*` del grupo en HA. Sin ella (grupo virtual) hay que dar `members` */
+  entity?: string;
+  name: string;
+  /** Entidades que mueve el grupo; se usa también para calcular su estado si no hay `entity` */
+  members?: string[];
+}
+
 /** Cámara (Frigate): sus sensores de movimiento, persona y gato, y su entidad `camera.*` para la imagen y el directo. */
 export interface CameraDef {
   name: string;
@@ -157,6 +166,10 @@ export interface RoomDef {
   /** Escenas propias de la estancia (sustituyen a las genéricas) */
   scenes?: { relax?: RoomScene; night?: RoomScene };
   covers: CoverDef[];
+  /** Grupo de todas las persianas de la estancia (fila encima de las individuales) */
+  blindsGroup?: CoverGroupDef;
+  /** Grupo de todas las cortinas de la estancia (fila encima de las individuales) */
+  curtainsGroup?: CoverGroupDef;
   /** Sensores de clima de la estancia */
   temperature?: string;
   humidity?: string;
@@ -214,6 +227,11 @@ export const ROOMS_DEF: RoomDef[] = [
       { entity: "cover.cortina_grande_salon", name: "Cortina grande", curtain: true },
       { entity: "cover.cortina_pequena_salon", name: "Cortina pequeña", curtain: true },
     ],
+    blindsGroup: { entity: "cover.persianas_salon", name: "Todas las persianas" },
+    curtainsGroup: {
+      name: "Todas las cortinas",
+      members: ["cover.cortina_grande_salon", "cover.cortina_pequena_salon"],
+    },
     temperature: "sensor.sensor_t_h_salon_temperature",
     humidity: "sensor.sensor_t_h_salon_humidity",
     climateFirst: true,

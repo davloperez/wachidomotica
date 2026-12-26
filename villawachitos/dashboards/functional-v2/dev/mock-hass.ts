@@ -71,6 +71,13 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
         supported_features: 15,
       });
     }
+    if (r.blindsGroup?.entity)
+      set(r.blindsGroup.entity, "open", {
+        friendly_name: r.blindsGroup.name,
+        current_position: 45,
+        assumed_state: true,
+        supported_features: 15,
+      });
   }
   set("weather.forecast_casa", "partlycloudy", {
     temperature: 19,
