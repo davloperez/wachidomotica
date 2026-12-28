@@ -24,6 +24,10 @@ export class CurtainControl extends LitElement {
   /** Grupo virtual: si hay miembros, el estado es su media y las órdenes van a cada uno */
   @property({ attribute: false }) members: string[] = [];
 
+  /*
+   * Abrir y cerrar mandan la posición (100 / 0) en vez de open_cover / close_cover: el motor Tuya de la
+   * cortina grande del salón ignora esas dos órdenes y solo obedece a set_cover_position.
+   */
   render() {
     const v = coverView(this.hass, this.entity, this.members);
     const na = v.unavailable;
@@ -55,11 +59,11 @@ export class CurtainControl extends LitElement {
           >
         </div>
         <div class="btns">
-          <button class="round" title="Abrir" @click=${() => svc("open_cover")}>
+          <button class="round" title="Abrir" @click=${() => svc("set_cover_position", { position: 100 })}>
             ${icon(mdiArrowExpandHorizontal)}
           </button>
           <button class="round" title="Parar" @click=${() => svc("stop_cover")}>${icon(mdiStop)}</button>
-          <button class="round" title="Cerrar" @click=${() => svc("close_cover")}>
+          <button class="round" title="Cerrar" @click=${() => svc("set_cover_position", { position: 0 })}>
             ${icon(mdiArrowCollapseHorizontal)}
           </button>
         </div>

@@ -102,8 +102,8 @@ las luces, intervalo de dosificación) **no responden a un simple toque ni a un 
 que agarrar el pomo y arrastrar en horizontal, o mantener pulsado ~0,3 s sobre la barra (el pomo crece al activarse).
 Con ratón funcionan como siempre. Las persianas y cortinas no llevan deslizador: tienen los botones de abrir, parar y
 cerrar y los de posición rápida 0, 25, 50, 75 y 100 %. En el **Salón**, cada tarjeta lleva arriba una fila de grupo
-(«Todas las persianas», el grupo `cover.persianas_salon` de HA, y «Todas las cortinas», que mueve las dos cortinas a la
-vez y muestra la apertura media) con los mismos botones y posiciones; debajo siguen las individuales.
+(«Todas las persianas», el grupo `cover.persianas_salon` de HA, y «Todas las cortinas», el cover de plantilla `cover.cortinas_salon`
+que mueve las dos cortinas con 1 s de diferencia y muestra la apertura media) con los mismos botones y posiciones; debajo siguen las individuales.
 
 ### Animaciones de lo que está activo
 

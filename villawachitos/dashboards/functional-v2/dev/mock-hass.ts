@@ -71,13 +71,13 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
         supported_features: 15,
       });
     }
-    if (r.blindsGroup?.entity)
-      set(r.blindsGroup.entity, "open", {
-        friendly_name: r.blindsGroup.name,
-        current_position: 45,
-        assumed_state: true,
-        supported_features: 15,
-      });
+    for (const g of [r.blindsGroup, r.curtainsGroup])
+      if (g?.entity)
+        set(g.entity, "open", {
+          friendly_name: g.name,
+          current_position: 45,
+          supported_features: 15,
+        });
   }
   set("weather.forecast_casa", "partlycloudy", {
     temperature: 19,

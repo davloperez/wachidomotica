@@ -228,10 +228,8 @@ export const ROOMS_DEF: RoomDef[] = [
       { entity: "cover.cortina_pequena_salon", name: "Cortina pequeña", curtain: true },
     ],
     blindsGroup: { entity: "cover.persianas_salon", name: "Todas las persianas" },
-    curtainsGroup: {
-      name: "Todas las cortinas",
-      members: ["cover.cortina_grande_salon", "cover.cortina_pequena_salon"],
-    },
+    // Cover de plantilla en HA: manda posiciones a una cortina y, 1 s después, a la otra (la grande ignora open/close)
+    curtainsGroup: { entity: "cover.cortinas_salon", name: "Todas las cortinas" },
     temperature: "sensor.sensor_t_h_salon_temperature",
     humidity: "sensor.sensor_t_h_salon_humidity",
     climateFirst: true,
