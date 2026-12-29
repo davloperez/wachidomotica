@@ -350,8 +350,12 @@ un sensor de alertas está activo. Home Assistant no trae las alertas de la AEME
 integración **Meteoalarm** (publica los avisos de la AEMET para España). Se detectan solos los `binary_sensor` con
 «meteoalarm» o «aemet» en el id, o se indican con `weather_alerts`.
 
-**Tocar para ver más**: las filas de Seguridad (alarma, puertas, sensores de agua), cada puerta de la calle y cada
-cámara, el clima de la estancia y el tiempo abren el detalle de Home Assistant (la alarma se conecta o desconecta ahí).
+**Alarma**: la capa **Seguridad** tiene, arriba, la misma tarjeta de alarma que la vista Casa, con todos sus
+controles: estado y cuenta atrás, **Noche** / **Ausente**, **Desconectar** (con teclado si Alarmo pide PIN), sensores
+detectados o sin vigilar, horario de la noche automática y modo **Silenciosa** / **Con sirena**. Tocar el marcador de la alarma en el plano lleva a esa tarjeta.
+
+**Tocar para ver más**: las filas de Seguridad (puertas, sensores de agua), cada puerta de la calle y cada
+cámara, el clima de la estancia y el tiempo abren el detalle de Home Assistant.
 
 **Robot aspirador** (Dreame X60 Pro Master, `vacuum.x60_pro_master`): además de _Limpiar_ y _A la base_, el botón **Personalizar limpieza e historial** (o tocar su
 marcador en el plano) abre una hoja con:

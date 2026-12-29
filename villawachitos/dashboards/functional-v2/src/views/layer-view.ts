@@ -20,6 +20,7 @@ import "../widgets/covers";
 import "../widgets/curtains";
 import "../widgets/devices";
 import "../widgets/energy-cost";
+import "../widgets/alarm-card";
 
 interface Group {
   room: RoomDef;
@@ -72,6 +73,8 @@ export class LayerView extends LitElement {
   private groups(): Group[] {
     const out: Group[] = [];
     for (const it of this.items) {
+      // En Seguridad la alarma tiene su propia tarjeta con todos los controles
+      if (this.layer === "seguridad" && it.key === ALARM) continue;
       const g = out.find((x) => x.room === it.room);
       if (g) g.items.push(it);
       else out.push({ room: it.room, items: [it] });
@@ -84,7 +87,7 @@ export class LayerView extends LitElement {
     const weight = (g: Group) =>
       1.4 + g.items.reduce((a, it) => a + (it.kind === "device" ? 2.4 : it.kind === "cover" ? 1.6 : 1), 0);
     // En Energía, la tarjeta de coste (con gráfica) va bajo la cabecera y pesa como varias estancias
-    const extra = this.layer === "energia" ? 9 : 0;
+    const extra = this.layer === "energia" ? 9 : this.layer === "seguridad" ? 5 : 0;
     const total = this.groups().reduce((a, g) => a + weight(g), 0) + 3 + extra;
     const left: Group[] = [];
     const right: Group[] = [];
@@ -199,7 +202,14 @@ export class LayerView extends LitElement {
               </div>`
             : nothing
         }
-        ${left.map((g, i) => this.group(g, i + 1))}
+        ${
+          this.layer === "seguridad"
+            ? html`<div class="group" style="--d:1">
+                <fv2-alarm-card data-key=${ALARM} .hass=${this.hass} .entity=${ALARM}></fv2-alarm-card>
+              </div>`
+            : nothing
+        }
+        ${left.map((g, i) => this.group(g, i + 2))}
       </div>
       <div class="col">${right.map((g, i) => this.group(g, i + 1))}</div>
     `;
