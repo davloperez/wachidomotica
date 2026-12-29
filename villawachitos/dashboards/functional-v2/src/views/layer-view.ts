@@ -19,6 +19,7 @@ import "../widgets/lights";
 import "../widgets/covers";
 import "../widgets/curtains";
 import "../widgets/devices";
+import "../widgets/energy-cost";
 
 interface Group {
   room: RoomDef;
@@ -82,11 +83,13 @@ export class LayerView extends LitElement {
   private columns(): [Group[], Group[]] {
     const weight = (g: Group) =>
       1.4 + g.items.reduce((a, it) => a + (it.kind === "device" ? 2.4 : it.kind === "cover" ? 1.6 : 1), 0);
-    const total = this.groups().reduce((a, g) => a + weight(g), 0) + 3;
+    // En Energía, la tarjeta de coste (con gráfica) va bajo la cabecera y pesa como varias estancias
+    const extra = this.layer === "energia" ? 9 : 0;
+    const total = this.groups().reduce((a, g) => a + weight(g), 0) + 3 + extra;
     const left: Group[] = [];
     const right: Group[] = [];
     // La columna izquierda empieza con la cabecera de la capa
-    let acc = 3;
+    let acc = 3 + extra;
     for (const g of this.groups()) {
       if (acc + weight(g) / 2 <= total / 2) {
         left.push(g);
@@ -189,6 +192,13 @@ export class LayerView extends LitElement {
           <p class="sum">${this.summary()}</p>
           ${actions === nothing ? nothing : html`<div class="actions">${actions}</div>`}
         </section>
+        ${
+          this.layer === "energia"
+            ? html`<div class="group" style="--d:1">
+                <fv2-energy-cost .hass=${this.hass}></fv2-energy-cost>
+              </div>`
+            : nothing
+        }
         ${left.map((g, i) => this.group(g, i + 1))}
       </div>
       <div class="col">${right.map((g, i) => this.group(g, i + 1))}</div>
