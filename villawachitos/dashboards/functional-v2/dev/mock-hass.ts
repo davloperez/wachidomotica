@@ -119,6 +119,11 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
     [e.battery]: "1.85",
     [e.load]: "0.94",
     [e.grid]: "-0.63",
+    "sensor.contrato_electricidad_villawachitos_ultima_factura": "54.28",
+    "sensor.contrato_electricidad_villawachitos_precio_energia": "0.0999",
+    "sensor.contrato_electricidad_villawachitos_potencia_contratada": "4.5",
+    "sensor.contrato_electricidad_villawachitos_precio_potencia_punta": "36.4",
+    "sensor.contrato_electricidad_villawachitos_precio_potencia_valle": "36.4",
     "sensor.david_lopez_perez_daily_pv_generation": "21.6",
     "sensor.david_lopez_perez_home_consumption_today": "11.2",
     "sensor.david_lopez_perez_grid_export_today": "6.4",
@@ -137,6 +142,10 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
     "sensor.david_lopez_perez_inverter_0080_grid_frequency": "50.02",
   };
   for (const [id, v] of Object.entries(solar)) set(id, v);
+  set("binary_sensor.contrato_electricidad_villawachitos_ultima_factura_pagada", "on", {
+    status: "PAID",
+    amount: 54.28,
+  });
   const f = FRIDGE.sensors;
   set(f.fridge, "4");
   set(f.fridgeTarget, "4");

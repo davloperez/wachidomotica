@@ -6,7 +6,7 @@ import type { HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
 import { fmt, icon, num } from "../lib/ha";
 import { dailyTotals, type Point } from "../lib/data";
-import { REFERENCIA, costeLuz, costeMes } from "../lib/tariff";
+import { costeLuz, costeMes, referenciaActual, tarifaActual } from "../lib/tariff";
 import type { AreaSeries } from "../charts/charts";
 import "../charts/charts";
 
@@ -64,7 +64,9 @@ export class EnergyCost extends LitElement {
     }
     perDay[today - 1] = live;
     const kwh = perDay.reduce((a, b) => a + b, 0);
-    const c = costeMes(kwh, now);
+    const tarifa = tarifaActual(h);
+    const ref = referenciaActual(h, tarifa, now);
+    const c = costeMes(kwh, ref, tarifa, now);
 
     // Estado: previsión de fin de mes frente a la factura estimada
     const margin = c.referenciaMes - c.estimadoMes;
@@ -88,7 +90,7 @@ export class EnergyCost extends LitElement {
     let cum = 0;
     for (let d = 1; d < today; d++) {
       cum += perDay[d - 1];
-      real.push([new Date(now.getFullYear(), now.getMonth(), d + 1).getTime(), costeLuz(cum, d)]);
+      real.push([new Date(now.getFullYear(), now.getMonth(), d + 1).getTime(), costeLuz(cum, d, tarifa)]);
     }
     real.push([now.getTime(), c.gastado]);
     const color = over ? "var(--danger)" : "var(--sage)";
@@ -150,7 +152,7 @@ export class EnergyCost extends LitElement {
           <div class="stat">
             <span class="lbl"><i style="background:var(--sky)"></i>Factura estimada</span>
             <b class="num">${eur(c.referenciaMes)}</b>
-            <span class="faint">${fmt(REFERENCIA.kwhDia, 1)} kWh/día, como la última</span>
+            <span class="faint">${fmt(ref.kwhDia, 1)} kWh/día, como la última factura</span>
           </div>
         </div>
 
@@ -178,7 +180,9 @@ export class EnergyCost extends LitElement {
         </div>
         <p class="note">
           Mes natural con la tarifa de Repsol e impuestos incluidos. Solo cuenta la energía comprada a la red.
-          La factura estimada sigue el ritmo de la última (${REFERENCIA.periodo}: ${eur(REFERENCIA.factura)}).
+          La factura estimada sigue el ritmo de la última (${ref.periodo}:
+          ${eur(ref.importe)}${ref.pagada ? ", pagada" : ""}),
+          ${ref.origen === "repsol" ? "leída de Repsol" : "valor guardado: Repsol no responde"}.
         </p>
       </section>
     `;
