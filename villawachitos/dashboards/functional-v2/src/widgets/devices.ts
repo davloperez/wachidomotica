@@ -223,7 +223,12 @@ const VACUUM_ES: Record<string, string> = {
   error: "Error",
 };
 /** Modos de trabajo del robot de piscina (`select`); el que no se conoce se enseña en mayúsculas. */
-const POOL_MODE_ES: Record<string, string> = { fast: "Rápido", standard: "Estándar", wall: "Paredes" };
+const POOL_MODE_ES: Record<string, string> = {
+  fast: "Rápido",
+  standard: "Estándar",
+  cec: "Bajo consumo",
+  wall: "Paredes",
+};
 const LITTER_ES: Record<string, string> = {
   idle: "En reposo",
   cleaning: "Limpiando",

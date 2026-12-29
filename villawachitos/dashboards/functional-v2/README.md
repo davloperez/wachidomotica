@@ -154,7 +154,7 @@ capa Luces. Solo tiene encendido y apagado (sin intensidad ni ajustes). El panel
 El robot de la piscina (Beatbot Sora 30, integración **Beatbot** — `ha_beatbot`, instalada a mano desde el Marketplace) es
 un electrodoméstico más: tarjeta en la estancia **Jardín y piscina**, en la capa **Electrodomésticos**, y marcador en la
 esquina noreste de la piscina (`POOL_ROBOT` en `src/plan/house-plan.ts` guarda sus entidades y su sitio). La tarjeta
-muestra el estado y la batería y el **modo de trabajo** (Rápido, Estándar, CEC, Paredes). No tiene botones de _Limpiar_, _Pausar_ ni _A la base_: el Sora 30 no los tiene, aunque la integración anuncie «volver a la base». Su lógica está en
+muestra el estado y la batería y el **modo de trabajo** (Rápido, Estándar, Bajo consumo, Paredes). No tiene botones de _Limpiar_, _Pausar_ ni _A la base_: el Sora 30 no los tiene, aunque la integración anuncie «volver a la base». Su lógica está en
 `src/lib/poolrobot.ts`:
 
 - **Limpiando** (estados `cleaning`, `diving`, `emerge`, `chase_light`, `self_cleaning`): el marcador se balancea y la
