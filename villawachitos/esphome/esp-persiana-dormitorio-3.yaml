@@ -54,3 +54,53 @@ binary_sensor:
     filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_mesita
+
+  # Botones 5-8 (Jung): de momento solo se comprueba que llega la pulsación (sin acciones).
+  # Pines GPIO22, GPIO23, GPIO25, GPIO27: sin función de arranque.
+  - platform: gpio
+    pin:
+      number: GPIO22
+      mode:
+        input: true
+        pulldown: true
+    id: boton_5_jung_dormitorio_3
+    name: "Botón 5 Jung Dormitorio 3"
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
+
+  - platform: gpio
+    pin:
+      number: GPIO23
+      mode:
+        input: true
+        pulldown: true
+    id: boton_6_jung_dormitorio_3
+    name: "Botón 6 Jung Dormitorio 3"
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
+
+  - platform: gpio
+    pin:
+      number: GPIO25
+      mode:
+        input: true
+        pulldown: true
+    id: boton_7_jung_dormitorio_3
+    name: "Botón 7 Jung Dormitorio 3"
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
+
+  - platform: gpio
+    pin:
+      number: GPIO27
+      mode:
+        input: true
+        pulldown: true
+    id: boton_8_jung_dormitorio_3
+    name: "Botón 8 Jung Dormitorio 3"
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
