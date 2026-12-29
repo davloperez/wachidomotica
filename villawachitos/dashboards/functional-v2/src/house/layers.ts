@@ -19,6 +19,7 @@ import {
 import type { HomeAssistant } from "../types";
 import { ALARM_ES, fmt, isOn, num, st, vacuumPreparing } from "../lib/ha";
 import { POOL, WALLS, type Rect } from "../plan/house-plan";
+import { poolRobotCleaning, poolRobotErrors, poolRobotFinished } from "../lib/poolrobot";
 import {
   ENERGY,
   ROOMS_DEF,
@@ -131,6 +132,7 @@ const DEVICE_LAYER: Record<DeviceDef["type"], LayerId[]> = {
   towel: ["clima"],
   tv: ["multimedia"],
   vacuum: ["electro"],
+  poolrobot: ["electro"],
   fridge: ["electro"],
   printer: ["electro"],
   dishwasher: ["electro"],
@@ -354,6 +356,8 @@ export function itemActive(h: HomeAssistant | undefined, it: LayerItem): boolean
           return isOn(h, WATER_HEATER.sensors.heating);
         case "vacuum":
           return st(h, d.entity)?.state === "cleaning" || vacuumPreparing(st(h, d.entity));
+        case "poolrobot":
+          return poolRobotCleaning(h, d);
         case "dishwasher":
           return (st(h, d.state)?.state ?? "").toLowerCase() === "run";
         case "airfryer":
@@ -385,6 +389,8 @@ export function itemAlert(h: HomeAssistant | undefined, it: LayerItem): boolean 
     if (d.type === "cameras") return d.cameras.some((c) => isOn(h, c.person));
     if (d.type === "gates") return d.gates.some((g) => isOn(h, g.entity));
     if (d.type === "waterheater") return waterHeaterFault(h);
+    // Robot de piscina con error o ya terminado y fuera de la base: marcador en ámbar
+    if (d.type === "poolrobot") return poolRobotErrors(h, d).length > 0 || poolRobotFinished(h, d);
   }
   return false;
 }

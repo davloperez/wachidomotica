@@ -18,6 +18,7 @@ import {
   type DeviceDef,
 } from "../house/rooms";
 import { waterHeaterErrors } from "./water-heater";
+import { poolRobotErrors, poolRobotFinished, poolRobotOffline, poolRobotStatusText } from "./poolrobot";
 import { problemSensors, vacuumProblems } from "./problems";
 import { isOn, isUnavailable, num, st } from "./ha";
 import { weatherAlerts, weatherSensorIds } from "./weather";
@@ -305,6 +306,65 @@ export const ALERT_RULES: AlertRule[] = [
       devicesOf("litter")
         .filter(({ dev }) => !isOn(c.hass, dev.full) && isOn(c.hass, dev.clean))
         .map(({ room }) => ({ level: "info" as const, title: "Arenero: necesita limpieza", room })),
+  },
+  // ── Robot de piscina (Beatbot Sora 30) ─────────────────────────────────
+  {
+    id: "poolrobot-error",
+    group: "Piscina",
+    levels: ["warn"],
+    title: "Robot de piscina: error",
+    when: "El robot de la piscina (Beatbot) informa de algún error: atascado, motor, batería baja, temperatura…",
+    entities: () => devicesOf("poolrobot").flatMap(({ dev }) => [dev.error, dev.entity]),
+    check: (c) =>
+      devicesOf("poolrobot").flatMap(({ room, dev }) => {
+        const errors = poolRobotErrors(c.hass, dev);
+        return errors.length
+          ? [
+              {
+                level: "warn" as const,
+                title: `Robot de piscina: ${errors.length > 1 ? `${errors.length} errores` : "error"}`,
+                detail: errors.join(" · "),
+                room,
+                since: since(c, dev.error),
+              },
+            ]
+          : [];
+      }),
+  },
+  {
+    id: "poolrobot-done",
+    group: "Piscina",
+    levels: ["info"],
+    title: "Robot de piscina: limpieza terminada",
+    when: "El robot ha terminado de limpiar y todavía no está conectado a la base de carga (se apaga solo en cuanto se acopla y empieza a cargar)",
+    entities: () => devicesOf("poolrobot").map(({ dev }) => dev.status),
+    check: (c) =>
+      devicesOf("poolrobot")
+        .filter(({ dev }) => poolRobotFinished(c.hass, dev))
+        .map(({ room, dev }) => ({
+          level: "info" as const,
+          title: "Robot de piscina: ha terminado de limpiar",
+          detail: `${poolRobotStatusText(c.hass, dev)} · aún sin conectar a la base`,
+          room,
+          since: since(c, dev.status),
+        })),
+  },
+  {
+    id: "poolrobot-offline",
+    group: "Piscina",
+    levels: ["info"],
+    title: "Robot de piscina sin conexión",
+    when: "El robot de la piscina lleva más de 10 minutos sin conexión (Wi-Fi apagado, fuera del alcance o sin batería)",
+    entities: () => devicesOf("poolrobot").map(({ dev }) => dev.online),
+    check: (c) =>
+      devicesOf("poolrobot")
+        .filter(({ dev }) => poolRobotOffline(c.hass, dev))
+        .map(({ room, dev }) => ({
+          level: "info" as const,
+          title: "Robot de piscina sin conexión",
+          room,
+          since: since(c, dev.online),
+        })),
   },
   // ── Agua caliente (termo de ACS) ──────────────────────────────────────
   {

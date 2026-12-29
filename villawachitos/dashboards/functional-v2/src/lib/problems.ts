@@ -7,6 +7,7 @@ import type { HomeAssistant } from "../types";
 import { ENERGY, FRIDGE, WATER_HEATER, type DeviceDef } from "../house/rooms";
 import { isOn, isUnavailable, num, st } from "./ha";
 import { waterHeaterErrors } from "./water-heater";
+import { poolRobotProblems } from "./poolrobot";
 
 export interface Problem {
   level: "bad" | "warn" | "info";
@@ -89,6 +90,8 @@ export function deviceProblems(h: HomeAssistant | undefined, d: DeviceDef): Prob
   switch (d.type) {
     case "vacuum":
       return vacuumProblems(h, d.entity);
+    case "poolrobot":
+      return poolRobotProblems(h, d);
     case "hvac": {
       const out: Problem[] = activeProblems(h, /aidoo/).map((id) => ({
         level: "warn" as const,

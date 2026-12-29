@@ -114,6 +114,8 @@ que mueve las dos cortinas con 1 s de diferencia y muestra la apertura media) co
 | Lavadora, depuradora, ventilación                                   | El icono gira                                 |
 | Lavavajillas                                                        | Se balancea                                   |
 | Robot aspirador limpiando, toallero encendido                       | Sube y baja                                   |
+| Robot de piscina limpiando                                          | Se balancea de lado a lado (y, en su tarjeta, va y viene por una franja de «piscina») |
+| Robot de piscina con error / que ha terminado y no está en la base  | Tiembla / late, en ámbar                      |
 | TV, enchufes, presencia, cámaras con persona o gato, freidora…      | Late suavemente                               |
 | Termo ACS con la bomba de calor en marcha                           | Late suavemente                               |
 | Instalación fotovoltaica mientras se consume de la red              | Late suavemente (también en la vista general) |
@@ -146,6 +148,28 @@ esquina sureste del plano y con icono de abeto: se enciende y apaga desde su mos
 general de la estancia, las escenas (es una lámpara: entra en Relax y Noche) y los botones de apagar de la casa y de la
 capa Luces. Solo tiene encendido y apagado (sin intensidad ni ajustes). El panel llama a `switch.*` para él
 (`callLights` en `src/lib/ha.ts`), así que cualquier otra luz que sea un enchufe se añade igual en `rooms.ts`.
+
+## Robot de piscina
+
+El robot de la piscina (Beatbot Sora 30, integración **Beatbot** — `ha_beatbot`, instalada a mano desde el Marketplace) es
+un electrodoméstico más: tarjeta en la estancia **Jardín y piscina**, en la capa **Electrodomésticos**, y marcador en la
+esquina noreste de la piscina (`POOL_ROBOT` en `src/plan/house-plan.ts` guarda sus entidades y su sitio). La tarjeta
+muestra el estado y la batería y el **modo de trabajo** (Rápido, Estándar, CEC, Paredes). No tiene botones de _Limpiar_, _Pausar_ ni _A la base_: el Sora 30 no los tiene, aunque la integración anuncie «volver a la base». Su lógica está en
+`src/lib/poolrobot.ts`:
+
+- **Limpiando** (estados `cleaning`, `diving`, `emerge`, `chase_light`, `self_cleaning`): el marcador se balancea y la
+  tarjeta enseña un robotito que va y viene por una franja de piscina.
+- **Errores**: se leen de los atributos del sensor _Error_ y se traducen (`POOL_ROBOT_ERROR_ES`). Con error el marcador
+  tiembla en ámbar, la tarjeta muestra un banner y sale el aviso _Robot de piscina: error_.
+- **Ha terminado de limpiar**: mientras el estado sea `clean_done`, `return_trip`, `goto_charge`, `auto_dock` o
+  `finish_connect` (terminó y todavía no está conectado a la base de carga), el marcador late en ámbar y sale el aviso
+  _Robot de piscina: ha terminado de limpiar_. **Se apaga solo** en cuanto pasa a `charging`, `charge_done`, `dock` o
+  `dock_done`. Como la integración no guarda historial, un robot parado fuera de la base en `standby` o `sleep` no
+  genera este aviso.
+
+**Avisos** (grupo _Piscina_ de «Todos los avisos»): _Robot de piscina: error_ (aviso, con el texto del error), _limpieza
+terminada_ (info) y _sin conexión_ (info, solo si lleva más de 10 minutos: la nube de Beatbot se corta unos segundos varias veces al día). En `?mock`, el botón **Piscina** de la barra de desarrollo recorre estos
+estados.
 
 ## Termo ACS
 
@@ -264,7 +288,7 @@ Los **iconos del tiempo son animados** (sol que gira, luna con estrellas, nubes 
 
 **Todos los avisos**: el botón _Ver todos los avisos_ del panel _Avisos_ abre una hoja con el catálogo completo de
 avisos posibles, se cumplan o no. Arriba, _Activos ahora_ (en el color de su gravedad; tocar uno lleva a su
-estancia); debajo, agrupados (Seguridad, Agua, Puertas, Cocina, Electrodomésticos, Agua caliente, Meteorología, Energía, Sistema y
+estancia); debajo, agrupados (Seguridad, Agua, Puertas, Cocina, Electrodomésticos, Piscina, Agua caliente, Meteorología, Energía, Sistema y
 A pantalla completa), los que podrían saltar, cada uno con su condición y su gravedad. Tocar una fila despliega las
 entidades de Home Assistant que vigila. Se abre aunque no haya ningún aviso.
 
@@ -272,7 +296,7 @@ entidades de Home Assistant que vigila. Se abre aunque no haya ningún aviso.
 muestra un banner con el motivo real (el mismo texto que el aviso al que lleva): robot aspirador (error de la base o
 del robot, p. ej. «Limpia la almohadilla de la mopa»; el marcador del plano pasa a «¡error!»), climatizador y
 frigorífico (avería, y frigorífico demasiado caliente), lavavajillas (falta sal o abrillantador, requiere atención), lavadora
-terminada, arenero (cubo lleno o necesita limpieza), termo ACS (errores, bomba bloqueada, sin conexión) y batería solar
+terminada, robot de piscina (errores y «ha terminado de limpiar»), arenero (cubo lleno o necesita limpieza), termo ACS (errores, bomba bloqueada, sin conexión) y batería solar
 baja. Los errores del robot se traducen si están en `DREAME_ES` (`src/lib/problems.ts`); los demás salen tal cual.
 
 **Menú de comidas**: la tarjeta _Menú_ de la vista general muestra la comida y la cena de hoy y de mañana. Las recetas

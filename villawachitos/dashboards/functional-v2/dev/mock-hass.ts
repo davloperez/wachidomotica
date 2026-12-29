@@ -1,5 +1,5 @@
 import type { HassEntity, HomeAssistant } from "../src/types";
-import { ENERGY, FRIDGE, ROOMS_DEF, WATER_HEATER, lampKind } from "../src/house/rooms";
+import { ENERGY, FRIDGE, POOL_ROBOT, ROOMS_DEF, WATER_HEATER, lampKind } from "../src/house/rooms";
 import { PANELS } from "../src/lib/panels";
 
 /**
@@ -300,6 +300,51 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
     set(`input_select.modo_de_toalleros_bano_${n}`, "Automático Invierno", {
       options: ["Automático Invierno", "Automático Verano"],
     });
+  // Robot de piscina (Beatbot Sora 30): en la base, cargado (el botón «Piscina» de la barra recorre sus estados)
+  const poolRobot = (status: string, error = "none") => {
+    const docked = ["charging", "charge_done", "dock", "dock_done"].includes(status);
+    const act = ["cleaning", "diving", "emerge"].includes(status)
+      ? "cleaning"
+      : ["return_trip", "goto_charge", "auto_dock"].includes(status)
+        ? "returning"
+        : docked
+          ? "docked"
+          : "idle";
+    const cleaning = act === "cleaning";
+    set(POOL_ROBOT.entity, error !== "none" ? "error" : act, {
+      friendly_name: "Sora 30 Limpiador de piscina",
+      supported_features: 4112,
+    });
+    set(POOL_ROBOT.status, status, { device_class: "enum", friendly_name: "Sora 30 Estado" });
+    set(POOL_ROBOT.error, error, {
+      device_class: "enum",
+      friendly_name: "Sora 30 Error",
+      ...(error !== "none" ? { [error]: true } : {}),
+    });
+    set(POOL_ROBOT.battery, cleaning ? "64" : docked ? "100" : "72", {
+      unit_of_measurement: "%",
+      device_class: "battery",
+      friendly_name: "Sora 30 Bateria",
+    });
+    set(POOL_ROBOT.charging, status === "charging" ? "on" : "off", { device_class: "battery_charging" });
+    set(POOL_ROBOT.online, "on", { device_class: "connectivity" });
+  };
+  poolRobot("charge_done");
+  set(POOL_ROBOT.mode, "standard", { options: ["fast", "standard", "cec", "wall"] });
+  const POOL_CYCLE: [string, string][] = [
+    ["cleaning", "none"],
+    ["clean_done", "none"],
+    ["return_trip", "none"],
+    ["charging", "none"],
+    ["cleaning", "trapped"],
+    ["charge_done", "none"],
+  ];
+  let poolStep = 0;
+  window.addEventListener("fv2-dev-poolrobot", () => {
+    const [status, error] = POOL_CYCLE[poolStep++ % POOL_CYCLE.length];
+    poolRobot(status, error);
+    emit();
+  });
   set("switch.interruptor_depuradora", "on");
   set("sensor.interruptor_depuradora_power_a", "742");
   set("sensor.interruptor_depuradora_current_a", "3.31");

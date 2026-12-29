@@ -52,5 +52,8 @@ document
   .getElementById("leak-osmosis")!
   .addEventListener("click", () => window.dispatchEvent(new Event("fv2-dev-leak-osmosis")));
 document
+  .getElementById("poolrobot")!
+  .addEventListener("click", () => window.dispatchEvent(new Event("fv2-dev-poolrobot")));
+document
   .getElementById("lux")!
   .addEventListener("click", () => window.dispatchEvent(new Event("fv2-dev-lux")));

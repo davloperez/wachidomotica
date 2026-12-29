@@ -24,6 +24,7 @@ import {
   LAMPS,
   PEDESTRIAN_GATE,
   PRINTER,
+  POOL_ROBOT,
   TOWEL_RAILS,
   PUMP,
   ROOMS,
@@ -35,7 +36,7 @@ import {
   type LampKind,
 } from "../plan/house-plan";
 
-export { ENERGY, FRIDGE, PRINTER, PUMP, TV, VACUUM, WASHER, WATER_HEATER };
+export { ENERGY, FRIDGE, POOL_ROBOT, PRINTER, PUMP, TV, VACUUM, WASHER, WATER_HEATER };
 
 export interface LightDef {
   /** `light.*`, o `switch.*` para un enchufe que se maneja como una luz (solo encender y apagar) */
@@ -78,6 +79,18 @@ export type DeviceDef =
   | { type: "hvac"; entity: string; name: string }
   | { type: "tv"; entity: string; name: string }
   | { type: "vacuum"; entity: string; name: string; battery?: string }
+  /** Robot de piscina (Beatbot): su `vacuum` y los sensores de la integración, en `POOL_ROBOT` */
+  | {
+      type: "poolrobot";
+      name: string;
+      entity: string;
+      status: string;
+      error: string;
+      battery: string;
+      charging: string;
+      online: string;
+      mode: string;
+    }
   | { type: "fridge"; name: string }
   | {
       type: "printer";
@@ -561,6 +574,17 @@ export const ROOMS_DEF: RoomDef[] = [
     covers: [],
     devices: [
       { type: "pump", name: "Depuradora", entity: PUMP.entity, power: PUMP.power },
+      {
+        type: "poolrobot",
+        name: "Robot de piscina",
+        entity: POOL_ROBOT.entity,
+        status: POOL_ROBOT.status,
+        error: POOL_ROBOT.error,
+        battery: POOL_ROBOT.battery,
+        charging: POOL_ROBOT.charging,
+        online: POOL_ROBOT.online,
+        mode: POOL_ROBOT.mode,
+      },
       // Portero automático en la puerta peatonal del jardín norte
       {
         type: "lock",
@@ -671,6 +695,7 @@ export const DEVICE_SPOTS: Partial<Record<DeviceDef["type"], [x: number, y: numb
   waterheater: [WATER_HEATER.at[0] - 0.05, 1.9, WATER_HEATER.at[1] - 0.5],
   energy: [ENERGY.battery.at[0], 1.65, ENERGY.battery.at[1]],
   pump: [(PUMP.rect[0] + PUMP.rect[2]) / 2, 0.7, (PUMP.rect[1] + PUMP.rect[3]) / 2],
+  poolrobot: [POOL_ROBOT.at[0], 0.4, POOL_ROBOT.at[1]],
   lock: [
     (PEDESTRIAN_GATE.from[0] + PEDESTRIAN_GATE.to[0]) / 2,
     1.6,

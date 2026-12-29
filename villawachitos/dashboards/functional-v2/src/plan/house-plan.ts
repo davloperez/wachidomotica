@@ -564,6 +564,21 @@ export const PUMP = {
 };
 
 /**
+ * Robot de piscina (Beatbot Sora 30, integración `beatbot`): sus entidades y el punto del marcador, en
+ * la esquina noreste de la piscina (junto al borde, donde se deja y se recoge).
+ */
+export const POOL_ROBOT = {
+  entity: "vacuum.jardin_sur_sora_30_limpiador_de_piscina",
+  status: "sensor.jardin_sur_sora_30_estado",
+  error: "sensor.jardin_sur_sora_30_error",
+  battery: "sensor.jardin_sur_sora_30_bateria",
+  charging: "binary_sensor.jardin_sur_sora_30_cargando",
+  online: "binary_sensor.jardin_sur_sora_30_en_linea",
+  mode: "select.jardin_sur_sora_30_modo_de_trabajo",
+  at: [2.2, 9.1] as Point,
+};
+
+/**
  * Instalación solar en la parte norte del lavadero: baterías apiladas en el suelo e inversor colgado
  * en la pared. Muestra los datos principales de la instalación (Sigenergy en Home Assistant).
  */

@@ -468,6 +468,15 @@ export const shared = css`
       transform: translateY(-3px);
     }
   }
+  @keyframes swim {
+    0%,
+    100% {
+      transform: translateX(-3px) rotate(-6deg);
+    }
+    50% {
+      transform: translateX(3px) rotate(6deg);
+    }
+  }
   @keyframes glow {
     0%,
     100% {
@@ -521,6 +530,9 @@ export const shared = css`
   }
   .anim-bob svg {
     animation: bob 1.4s ease-in-out infinite;
+  }
+  .anim-swim svg {
+    animation: swim 1.8s ease-in-out infinite;
   }
   .anim-glow svg {
     animation: glow 2.2s ease-in-out infinite;

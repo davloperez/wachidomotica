@@ -26,6 +26,7 @@ import {
   mdiPowerPlugOutline,
   mdiPrinterOutline,
   mdiPump,
+  mdiRobot,
   mdiRobotVacuum,
   mdiFan,
   mdiFlower,
@@ -72,6 +73,7 @@ import {
 import { REFRESH_EVENT } from "../lib/refresh";
 import { ENERGY, FRIDGE, WATER_HEATER, type DeviceDef } from "../house/rooms";
 import { deviceProblems, vacuumProblems } from "../lib/problems";
+import { poolRobotCleaning, poolRobotErrors, poolRobotFinished, poolRobotStatusText } from "../lib/poolrobot";
 import { WH_MODES, WH_PUMP_ES, waterHeaterErrors, waterHeaterFault } from "../lib/water-heater";
 import type { Bar } from "../charts/charts";
 import "../charts/charts";
@@ -81,6 +83,7 @@ const DEVICE_ICONS: Record<DeviceDef["type"], string> = {
   hvac: mdiAirConditioner,
   tv: mdiTelevision,
   vacuum: mdiRobotVacuum,
+  poolrobot: mdiRobot,
   fridge: mdiFridgeOutline,
   printer: mdiPrinterOutline,
   dishwasher: mdiDishwasher,
@@ -127,6 +130,12 @@ export function deviceBrief(h: HomeAssistant | undefined, d: DeviceDef): string 
       if (vacuumProblems(h, d.entity).length) return "Robot · ¡error!";
       const label = vacuumPreparing(st(h, d.entity)) ? "Preparando limpieza" : (VACUUM_ES[s] ?? s);
       return `${label}${bat !== undefined ? ` · ${bat} %` : ""}`;
+    }
+    case "poolrobot": {
+      const bat = num(h, d.battery);
+      if (poolRobotErrors(h, d).length) return "Piscina · ¡error!";
+      if (poolRobotFinished(h, d)) return "Piscina · ¡ha terminado!";
+      return `${poolRobotStatusText(h, d)}${bat !== undefined ? ` · ${fmt(bat, 0)} %` : ""}`;
     }
     case "printer": {
       const s = st(h, d.entity)?.state ?? "unavailable";
@@ -213,6 +222,8 @@ const VACUUM_ES: Record<string, string> = {
   idle: "En reposo",
   error: "Error",
 };
+/** Modos de trabajo del robot de piscina (`select`); el que no se conoce se enseña en mayúsculas. */
+const POOL_MODE_ES: Record<string, string> = { fast: "Rápido", standard: "Estándar", wall: "Paredes" };
 const LITTER_ES: Record<string, string> = {
   idle: "En reposo",
   cleaning: "Limpiando",
@@ -491,6 +502,46 @@ export class DeviceCard extends LitElement {
               ${icon(mdiTune)} Personalizar limpieza e historial
             </button>
           </div>`,
+        };
+      }
+      case "poolrobot": {
+        const bat = num(h, d.battery);
+        const cleaning = poolRobotCleaning(h, d);
+        // Sin botones de Limpiar/Pausar/A la base: el Sora 30 no tiene esas funciones (aunque la
+        // integración anuncie «volver a la base»); solo se muestra el estado y el modo de trabajo.
+        const mode = st(h, d.mode);
+        const modes = (mode?.attributes.options as string[] | undefined) ?? [];
+        return {
+          entity: d.entity,
+          active: cleaning,
+          status: `${poolRobotStatusText(h, d)}${bat !== undefined ? ` · ${fmt(bat, 0)} %` : ""}`,
+          body: html`
+            ${
+              cleaning
+                ? html`<div class="poolviz" aria-hidden="true">
+                    <div class="run"><span class="bot">${icon(mdiRobot)}</span></div>
+                  </div>`
+                : nothing
+            }
+            <div class="stats">
+              ${this.stat("Batería", bat !== undefined ? `${fmt(bat, 0)} %` : "—", isOn(h, d.charging) ? "cargando" : "", "var(--sage)")}
+            </div>
+            ${
+              modes.length
+                ? html`<div class="seg">
+                    ${modes.map(
+                      (o) =>
+                        html`<button
+                          class=${mode?.state === o ? "on" : ""}
+                          @click=${() => call(h, "select", "select_option", { entity_id: d.mode, option: o })}
+                        >
+                          ${POOL_MODE_ES[o] ?? o.toUpperCase()}
+                        </button>`,
+                    )}
+                  </div>`
+                : nothing
+            }
+          `,
         };
       }
       case "fridge": {
@@ -1379,6 +1430,51 @@ export class DeviceCard extends LitElement {
       .active .ico {
         background: var(--sage);
         color: #fff;
+      }
+      /* Robot de piscina limpiando: un robotito va y viene por un trozo de piscina (solo transform) */
+      .poolviz {
+        height: 34px;
+        border-radius: var(--radius-sm);
+        background: var(--track);
+        overflow: hidden;
+      }
+      .poolviz .run {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        animation: pool-sweep 5s ease-in-out infinite alternate;
+      }
+      .poolviz .bot {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        flex: none;
+        color: var(--sky);
+        animation: pool-bob 1.4s ease-in-out infinite;
+      }
+      .poolviz .bot svg {
+        width: 22px;
+        height: 22px;
+        fill: currentColor;
+      }
+      @keyframes pool-sweep {
+        from {
+          transform: translateX(calc(-100% + 34px));
+        }
+        to {
+          transform: translateX(0);
+        }
+      }
+      @keyframes pool-bob {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-2px);
+        }
       }
       .dots {
         display: grid;

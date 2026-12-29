@@ -23,6 +23,7 @@ import type { DashboardConfig, HomeAssistant, ThemeMode } from "./types";
 import { shared, tokens } from "./styles/tokens";
 import { LuxTheme, loadThemeMode, resolveTheme, saveThemeMode } from "./lib/theme";
 import { fmt, icon, isOn, lightColor, num, relTime, st } from "./lib/ha";
+import { poolRobotErrors, poolRobotFinished } from "./lib/poolrobot";
 import { ROOMS_DEF, ROOM_BY_ID, lampPos, type DeviceDef, type RoomDef } from "./house/rooms";
 import {
   LAYERS,
@@ -82,6 +83,12 @@ function animOf(h: HomeAssistant | undefined, it: LayerItem): string {
   if (it.kind === "row") return itemAlert(h, it) ? "anim-shake" : "";
   // Termo con error o bomba bloqueada: tiembla aunque no esté calentando
   if (it.kind === "device" && it.device.type === "waterheater" && itemAlert(h, it)) return "anim-shake";
+  // Robot de piscina: con error tiembla; ya terminado y fuera de la base, parpadea; limpiando, nada de lado a lado
+  if (it.kind === "device" && it.device.type === "poolrobot") {
+    if (poolRobotErrors(h, it.device).length) return "anim-shake";
+    if (poolRobotFinished(h, it.device)) return "anim-glow";
+    return itemActive(h, it) ? "anim-swim" : "";
+  }
   if (it.kind !== "device" || !itemActive(h, it)) {
     if (it.kind === "device" && it.device.type === "lock" && isOn(h, DOORBELL.ringing)) return "anim-shake";
     return "";
