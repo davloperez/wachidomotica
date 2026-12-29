@@ -196,6 +196,19 @@ En `?mock`, añade `&whcold` a la URL para ver el termo frío y su aviso.
 El encendido/apagado del termo **no está** en el panel a propósito: se deja siempre encendido y, si hiciera falta, se
 apaga desde Home Assistant.
 
+## Panel lateral de eventos
+
+Panel pequeño en el lateral izquierdo (sobre el plano) donde aparecen tarjetas **solas** mientras dura un evento. De
+momento solo hay uno:
+
+- **Puerta del garaje abierta**: si se abre cualquiera de las dos puertas del garaje sale una tarjeta con la cámara
+  del garaje (vídeo fluido en escritorio; en las Shelly y el móvil, imagen cada 2 s) y cuánto tiempo lleva abierta.
+  Se queda mientras alguna puerta siga abierta. Con la **X** se cierra solo en ese dispositivo (no se guarda: si
+  recargas la página con la puerta aún abierta, vuelve a salir) y no reaparece hasta que las puertas se cierren y se
+  vuelva a abrir alguna.
+
+Los eventos se definen en `src/lib/side-events.ts` (`SideEventWatcher`) y se pintan con `src/widgets/side-panel.ts`.
+
 ## Cámaras
 
 - **Instantáneas**: en el detalle de las cámaras (vista Exterior y capa Seguridad) cada cámara muestra su imagen, que se
@@ -212,6 +225,15 @@ apaga desde Home Assistant.
 - Si en escritorio el directo no arranca (12 s) se cae, en la cámara grande, a vídeo MJPEG de HA y, si tampoco, a
   imágenes cada segundo, con un botón **Reintentar directo**. El portero automático (sin vídeo en directo) solo muestra
   imágenes.
+- **Portero (Fermax DuoX)**: su entidad `camera` solo guarda la foto de la última llamada y no tiene stream, así que
+  se trata aparte (`src/lib/duox.ts`, usa los comandos WebSocket `duox/*` de la integración HACS `duox`):
+  - **Miniatura**: al aparecer enseña la última foto guardada y, a la vez, enciende el monitor, recoge un fotograma
+    de ahora mismo y la sustituye (se reutiliza 60 s para no encender el monitor a cada momento; no se renueva sola).
+    Si falla, se queda con la de la última llamada.
+  - **Cámara grande**: abre el vídeo en directo del portero (también en las Shelly). **Hablar y escuchar** descuelga:
+    activa el micrófono y el audio de la puerta (Fermax solo lo envía al descolgar; el micrófono necesita HTTPS) y
+    después permite silenciar el micrófono. Al cerrar se cuelga la llamada.
+  - En la cuadrícula «Todas» el portero sale como miniatura, no en directo.
 - Las cámaras salen de `ROOMS_DEF` (`camera` en cada cámara) y de `EXTRA_CAMERAS` en `src/house/rooms.ts`.
 
 ## Colocar los iconos a mano (modo Editar)
@@ -241,7 +263,7 @@ Ocupan toda la pantalla (fondo opaco) por encima de cualquier vista hasta que se
 - **Llaman a la puerta** (portero Fermax DuoX): salta cuando cambia `event.jardin_norte_portero_automatico_exterior_duox_doorbell`
   (o `binary_sensor.…_duox_doorbell_zero` se pone a `on`). Botones **Abrir puerta** (pide un segundo toque; llama a
   `lock.unlock` sobre `lock.jardin_norte_portero_automatico_exterior_duox_zero` y se cierra sola al abrir) y
-  **Descartar**. Si nadie la toca, desaparece al abrir la puerta (también desde el móvil) o a los 30 segundos. De momento sin imagen de la cámara.
+  **Descartar**. Si nadie la toca, desaparece al abrir la puerta (también desde el móvil) o a los 30 segundos. Muestra el vídeo en directo del portero (sin audio ni micrófono por ahora; ver «Portero» en Cámaras).
 - **Humo en la cocina** (`binary_sensor.sensor_humo_smoke`): mientras el detector detecte humo; va la primera si hay
   varias alertas. Botones **Silenciar la alarma** (interruptor `switch.sensor_humo_silence` del propio detector),
   **Ver en el plano** (lleva a la cocina) y **Descartar**. Descartada, no vuelve hasta que se despeje y detecte

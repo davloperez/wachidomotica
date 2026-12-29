@@ -14,6 +14,7 @@ import {
 import type { HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
 import { call, icon, st } from "../lib/ha";
+import "./duox-live";
 import { DOORBELL, LEAK_PLACES, SMOKE, VACUUM_LEAK, type PriorityAlert } from "../lib/priority";
 
 const hhmm = (t: number) => new Date(t).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
@@ -96,6 +97,9 @@ export class PriorityAlerts extends LitElement {
       <div class="txt">
         <h2>Llaman a la puerta</h2>
         <p>Portero de la calle · ${hhmm(a.since)}</p>
+      </div>
+      <div class="video">
+        <fv2-duox-live .hass=${this.hass} .canTalk=${false} .fit=${"cover"}></fv2-duox-live>
       </div>
       <div class="actions">
         <button
@@ -239,6 +243,20 @@ export class PriorityAlerts extends LitElement {
       .leak .halo::before,
       .leak .halo::after {
         border-color: var(--danger);
+      }
+      /* Con el vídeo en directo debajo, el timbre se queda más pequeño */
+      .bell .halo {
+        width: 72px;
+        height: 72px;
+      }
+      .bell .big svg {
+        width: 40px;
+        height: 40px;
+      }
+      .video {
+        width: 100%;
+        border-radius: var(--radius-sm);
+        overflow: hidden;
       }
       .big svg {
         width: 58px;

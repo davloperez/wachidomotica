@@ -40,6 +40,8 @@ import { lightIcon, toggleLight } from "./widgets/lights";
 import { GATES } from "./plan/house-plan";
 import { HOME_BOX, fromWorld, roomAnchor, roomBox, toWorld, unionBox, type Box } from "./plan/geometry";
 import type { FloorPlan } from "./plan/floor-plan";
+import { SideEventWatcher, type SideEvent } from "./lib/side-events";
+import "./widgets/side-panel";
 import { DOORBELL, PriorityWatcher, type PriorityAlert } from "./lib/priority";
 import type { RoomView } from "./views/room-view";
 import type { LayerView } from "./views/layer-view";
@@ -156,6 +158,8 @@ export class FunctionalDashboard extends LitElement {
   private layerCache = new Map<LayerId, LayerItem[]>();
   private priority = new PriorityWatcher();
   private alerts: PriorityAlert[] = [];
+  private sideWatcher = new SideEventWatcher();
+  private sideEvents: SideEvent[] = [];
 
   private lastTouch = Date.now();
   private idleTimer = 0;
@@ -474,6 +478,7 @@ export class FunctionalDashboard extends LitElement {
   protected willUpdate(): void {
     const theme = resolveTheme(this.themeMode, this.hass?.themes?.darkMode, this.lux?.update(this.hass));
     if (this.getAttribute("data-theme") !== theme) this.setAttribute("data-theme", theme);
+    this.sideEvents = this.sideWatcher.update(this.hass);
     this.alerts = this.config.priority_alerts === false ? [] : this.priority.update(this.hass);
   }
 
@@ -608,6 +613,15 @@ export class FunctionalDashboard extends LitElement {
             ></fv2-meals-sheet>`
           : nothing
       }
+      <fv2-side-panel
+        .hass=${this.hass}
+        .events=${this.sideEvents}
+        .live=${this.desktop}
+        @dismiss=${(e: CustomEvent<string>) => {
+          this.sideWatcher.dismiss(e.detail);
+          this.requestUpdate();
+        }}
+      ></fv2-side-panel>
       ${this.pumpOpen ? html`<fv2-pump-sheet .hass=${this.hass} @close=${() => (this.pumpOpen = false)}></fv2-pump-sheet>` : nothing}
       ${this.vacuumOpen ? html`<fv2-vacuum-sheet .hass=${this.hass} @close=${() => (this.vacuumOpen = false)}></fv2-vacuum-sheet>` : nothing}
       ${

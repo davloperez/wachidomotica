@@ -21,7 +21,10 @@ export default defineConfig(({ command, mode }) => {
       __DEV_HA_URL__: JSON.stringify(isServe ? (env.HA_URL ?? "") : ""),
       __DEV_HA_TOKEN__: JSON.stringify(isServe ? (env.HA_TOKEN ?? "") : ""),
       // En modo librería Vite no sustituye process.env.NODE_ENV y en el navegador `process` no existe.
-      ...(isServe ? {} : { "process.env.NODE_ENV": JSON.stringify("production") }),
+      // (`debug`, que usa mediasoup-client, además lee process.env.DEBUG)
+      ...(isServe
+        ? {}
+        : { "process.env.NODE_ENV": JSON.stringify("production"), "process.env.DEBUG": "undefined" }),
     },
     server: {
       host: true,

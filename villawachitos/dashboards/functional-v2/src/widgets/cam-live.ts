@@ -5,7 +5,9 @@ import type { HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
 import { icon } from "../lib/ha";
 import { isUnavailableCam, mjpegUrl, startLive, type LiveStream } from "../lib/cameras";
+import { isDuoxCamera } from "../lib/duox";
 import "./cam-thumb";
+import "./duox-live";
 
 /** `live`: WebRTC; `mjpeg` e `images` son las alternativas si el directo no arranca. */
 type Source = "connecting" | "live" | "mjpeg" | "images";
@@ -46,7 +48,7 @@ export class CamLive extends LitElement {
 
   protected updated(changed: PropertyValues<this>): void {
     if (!changed.has("entity") && !changed.has("live") && this.key) return;
-    const key = this.live && this.entity ? this.entity : "";
+    const key = this.live && this.entity && !isDuoxCamera(this.entity) ? this.entity : "";
     if (key === this.key) return;
     this.stop();
     this.key = key;
@@ -105,6 +107,13 @@ export class CamLive extends LitElement {
 
   render() {
     if (!this.live) return this.thumb(this.snapEvery);
+    if (isDuoxCamera(this.entity))
+      return html`<fv2-duox-live
+        .hass=${this.hass}
+        .name=${this.name}
+        .fit=${this.fit}
+        .fill=${this.fill}
+      ></fv2-duox-live>`;
     if (this.source === "images") return html`${this.thumb(1)}${this.note()}`;
     return html`<div class="box ${this.alert}" style="--fit:${this.fit}">
       <video

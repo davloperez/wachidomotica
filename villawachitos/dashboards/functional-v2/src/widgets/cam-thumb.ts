@@ -5,6 +5,7 @@ import type { HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
 import { icon } from "../lib/ha";
 import { isUnavailableCam, snapshotUrl } from "../lib/cameras";
+import { freshSnapshot, isDuoxCamera } from "../lib/duox";
 
 /**
  * Instantánea de una cámara que se renueva sola cada `interval` segundos mientras está en pantalla.
@@ -47,13 +48,19 @@ export class CamThumb extends LitElement {
     window.clearInterval(this.timer);
     this.src = undefined;
     this.refresh();
-    if (this.interval > 0) this.timer = window.setInterval(() => this.refresh(), this.interval * 1000);
+    // El portero enciende el monitor en cada foto: solo se pide una al aparecer, sin renovarla sola
+    if (this.interval > 0 && !isDuoxCamera(this.entity))
+      this.timer = window.setInterval(() => this.refresh(), this.interval * 1000);
   }
 
   private refresh(): void {
     if (this.loading || !this.entity || document.visibilityState === "hidden") return;
     if (isUnavailableCam(this.hass, this.entity)) {
       this.src = undefined;
+      return;
+    }
+    if (isDuoxCamera(this.entity)) {
+      this.refreshDuox();
       return;
     }
     const next = snapshotUrl(this.hass, this.entity, Date.now());
@@ -68,6 +75,18 @@ export class CamThumb extends LitElement {
       this.loading = false;
     };
     img.src = next;
+  }
+
+  /** Portero Fermax: enseña al momento la última foto guardada y la cambia por una de ahora mismo */
+  private refreshDuox(): void {
+    const stale = snapshotUrl(this.hass, this.entity, 0);
+    if (stale && !this.src) this.src = stale;
+    if (!this.hass) return;
+    this.loading = true;
+    void freshSnapshot(this.hass).then((url) => {
+      this.loading = false;
+      if (url) this.src = url;
+    });
   }
 
   render() {

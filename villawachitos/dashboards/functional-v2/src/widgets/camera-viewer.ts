@@ -5,6 +5,7 @@ import type { HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
 import { icon } from "../lib/ha";
 import { allCameras, camAlert } from "../lib/cameras";
+import { isDuoxCamera } from "../lib/duox";
 import "./cam-live";
 
 type Mode = "single" | "grid";
@@ -87,7 +88,7 @@ export class CameraViewer extends LitElement {
               .hass=${this.hass}
               .entity=${c.entity}
               .name=${c.name}
-              .live=${this.live}
+              .live=${this.live && !isDuoxCamera(c.entity)}
               .snapEvery=${3}
               .alert=${camAlert(this.hass, c)}
               fill
@@ -118,7 +119,7 @@ export class CameraViewer extends LitElement {
                 <fv2-cam-live
                   .hass=${this.hass}
                   .entity=${this.entity}
-                  .live=${this.live}
+                  .live=${this.live || isDuoxCamera(this.entity)}
                   .snapEvery=${3}
                   .mjpeg=${true}
                   .fit=${"contain"}
