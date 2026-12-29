@@ -9,15 +9,8 @@
  * se recoge solo, lo demás necesita su regla.
  */
 import type { HomeAssistant } from "../types";
-import {
-  FRIDGE,
-  ROOMS_DEF,
-  ENERGY,
-  ROOM_BY_ID,
-  WATER_HEATER,
-  type DeviceDef,
-} from "../house/rooms";
-import { waterHeaterErrors } from "./water-heater";
+import { FRIDGE, ROOMS_DEF, ENERGY, ROOM_BY_ID, WATER_HEATER, type DeviceDef } from "../house/rooms";
+import { WH_COLD_MARGIN, WH_PEAK_HOURS, waterHeaterCold, waterHeaterErrors } from "./water-heater";
 import { poolRobotErrors, poolRobotFinished, poolRobotOffline, poolRobotStatusText } from "./poolrobot";
 import { problemSensors, vacuumProblems } from "./problems";
 import { isOn, isUnavailable, num, st } from "./ha";
@@ -407,6 +400,27 @@ export const ALERT_RULES: AlertRule[] = [
             },
           ]
         : [],
+  },
+  {
+    id: "water-heater-cold",
+    group: "Agua caliente",
+    levels: ["info"],
+    title: "Termo ACS: agua sin calentar",
+    when: `El agua no ha llegado a la temperatura objetivo del termo (ni ahora ni en las últimas ${WH_PEAK_HOURS} h se ha acercado a menos de ${WH_COLD_MARGIN} °C) y la bomba no está calentando`,
+    entities: () => [WATER_HEATER.entity, WATER_HEATER.sensors.heating],
+    check: (c) => {
+      const cold = waterHeaterCold(c.hass);
+      return cold
+        ? [
+            {
+              level: "info",
+              title: "Termo ACS: agua sin calentar",
+              detail: `${Math.round(cold.now)} °C, máx. ${Math.round(cold.max)} °C de ${Math.round(cold.target)} °C`,
+              room: "lavadero",
+            },
+          ]
+        : [];
+    },
   },
   {
     id: "water-heater-offline",

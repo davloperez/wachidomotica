@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import {
   mdiAlertCircleOutline,
@@ -16,6 +16,7 @@ import { shared } from "../styles/tokens";
 import { icon, relTime } from "../lib/ha";
 import { alertCatalog, friendly, roomName, type Alert, type Level, type RuleStatus } from "../lib/alerts";
 import { sheetStyles } from "./solar-sheet";
+import { refreshWaterHeaterPeak } from "../lib/water-heater";
 
 const ICON: Record<Level, string> = {
   bad: mdiAlertCircleOutline,
@@ -122,6 +123,11 @@ export class AlertsSheet extends LitElement {
       </button>
       ${this.watched(s)}
     </div>`;
+  }
+
+  protected willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has("hass") && this.hass)
+      void refreshWaterHeaterPeak(this.hass).then((c) => c && this.requestUpdate());
   }
 
   render() {

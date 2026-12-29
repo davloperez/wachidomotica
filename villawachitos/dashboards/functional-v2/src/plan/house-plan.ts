@@ -664,6 +664,8 @@ export const WATER_HEATER = {
     /** Consumo eléctrico de hoy (kWh, se pone a cero cada día): bomba de calor y resistencia */
     pumpKwh: "sensor.lavadero_termo_acs_ariston_domestic_hot_water_heating_pump_electricity_consumption",
     resistorKwh: "sensor.lavadero_termo_acs_ariston_domestic_hot_water_resistor_electricity_consumption",
+    /** Encendido del termo (se deja siempre `on`) */
+    power: "switch.lavadero_termo_acs_ariston_power",
     boost: "switch.lavadero_termo_acs_ariston_boost",
     legionella: "switch.lavadero_termo_acs_ariston_anti_legionella",
     holiday: "binary_sensor.lavadero_termo_acs_ariston_holiday_mode",

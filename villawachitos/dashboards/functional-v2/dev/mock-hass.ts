@@ -7,6 +7,8 @@ import { PANELS } from "../src/lib/panels";
  * clima, alarma y electrodomésticos. También responde a las estadísticas y al historial
  * con series inventadas para ver las gráficas sin Home Assistant.
  */
+/** `?whcold`: termo con el agua sin calentar, para ver su aviso */
+const WH_COLD = new URLSearchParams(location.search).has("whcold");
 const now = () => new Date().toISOString();
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 const entity = (
@@ -270,13 +272,13 @@ export function createMockHass(getDarkMode: () => boolean, onUpdate: (hass: Home
       friendly_name: "Termo ACS",
       operation_list: ["GREEN", "COMFORT", "FAST", "AUTO", "GREEN_PLUS"],
       operation_mode: "GREEN",
-      current_temperature: 46,
+      current_temperature: WH_COLD ? 31 : 46,
       temperature: 52,
       min_temp: 40,
       max_temp: 70,
     });
-    set(w.heating, "on", {}, ago(35));
-    set(w.pump, "heating");
+    set(w.heating, WH_COLD ? "off" : "on", {}, ago(35));
+    set(w.pump, WH_COLD ? "idle" : "heating");
     set(w.errors, "0", { errors: [] });
     set(w.plant, "PROGRAM", { options: ["MANUAL", "PROGRAM"] });
     set(w.request, "52", { unit_of_measurement: "°C" });
@@ -693,7 +695,9 @@ function mockWS(msg: Record<string, unknown>, states: Record<string, HassEntity>
         for (let t = start, i = 0; t < end; t += 20 * 60_000, i++) {
           const hour = new Date(t).getHours();
           const use = hour === 8 || hour === 21 ? 9 : 0;
-          const temp = Math.round(48 + 4 * Math.sin(i / 7) - use);
+          const temp = WH_COLD
+            ? Math.round(34 + 3 * Math.sin(i / 7))
+            : Math.round(48 + 4 * Math.sin(i / 7) - use);
           rows.push({ s: "GREEN", a: { current_temperature: temp, temperature: 52 }, lu: t / 1000 });
         }
         out[id] = rows;

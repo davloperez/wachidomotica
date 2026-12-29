@@ -44,6 +44,7 @@ import { allCameras, camAlert } from "../lib/cameras";
 import { attributeSeries, dailyTotals, hourlyMeans, type Point } from "../lib/data";
 import { REFRESH_EVENT } from "../lib/refresh";
 import { computeAlerts, roomName } from "../lib/alerts";
+import { refreshWaterHeaterPeak } from "../lib/water-heater";
 import { ALL_OFF_SCRIPT, ENERGY, ROOMS_DEF } from "../house/rooms";
 import { subscribeForecast, type Forecast } from "../lib/weather";
 import { MEAL_ES, addDays, fetchMealplan, mealImage, mealName, ymd, type MealEntry } from "../lib/meals";
@@ -130,6 +131,9 @@ export class HomeView extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues<this>): void {
+    // Máxima reciente del agua del termo para su aviso (se refresca como mucho cada 5 min)
+    if (changed.has("hass") && this.hass)
+      void refreshWaterHeaterPeak(this.hass).then((c) => c && this.requestUpdate());
     if (changed.has("hass") && !changed.get("hass") && this.hass) {
       this.load();
       void this.subscribeWeather();

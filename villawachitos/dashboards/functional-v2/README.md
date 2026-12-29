@@ -186,7 +186,12 @@ lavadero. Sus entidades están en `WATER_HEATER` (`src/plan/house-plan.ts`). La 
   estadísticas), **bomba de calor en marcha hoy** y **consumo de los últimos 7 días** (bomba y resistencia).
 
 **Avisos** (grupo _Agua caliente_ de «Todos los avisos»): _Termo ACS: error_ (aviso, con el texto del error),
-_bomba de calor bloqueada_ (aviso, estado `lockout`) y _Termo ACS sin conexión_ (info).
+_bomba de calor bloqueada_ (aviso, estado `lockout`), _Termo ACS sin conexión_ (info) y _Termo ACS: agua sin calentar_
+(info, discreto: sale en el panel _Avisos_ sin pantalla completa). Este último salta cuando el agua **no ha llegado a
+acercarse al objetivo**: la temperatura actual **y** la máxima de las últimas 12 h (del historial del `water_heater`)
+están más de 8 °C por debajo de la temperatura objetivo. No salta por el enfriamiento normal tras una ducha (el máximo
+del día sí llegó), ni mientras la bomba lleva menos de 5 h calentando, ni con el termo apagado o en modo vacaciones.
+En `?mock`, añade `&whcold` a la URL para ver el termo frío y su aviso.
 
 El encendido/apagado del termo **no está** en el panel a propósito: se deja siempre encendido y, si hiciera falta, se
 apaga desde Home Assistant.

@@ -103,6 +103,8 @@ no `backdrop-filter`/`filter`), animate only `transform`/`opacity` (never `box-s
 | `src/styles/tokens.ts` | Opaque tokens, plan colors (`--p-*`) and the `.anim-*` keyframes for active devices |
 | `marker_positions` (card config) | Per-marker `[x, z]` metre overrides (key = `LayerItem.key`, `gates`, `room:<id>`). Authored with the desktop-only "Editar" mode in `functional-dashboard.ts` (drag, then "Exportar JSON" → paste into `dashboard.config.json`); wall panels only read the config |
 
+Mock preview: `?mock&whcold` simula el termo con el agua sin calentar (aviso `water-heater-cold`, lógica en `lib/water-heater.ts`).
+
 Mock preview (`?mock`) has dev-bar buttons to fire the doorbell, the smoke detector and the three leaks (robot, laundry room, osmosis).
 
 ## Avisos: mantener el catálogo al día
