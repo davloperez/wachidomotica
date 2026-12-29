@@ -198,16 +198,21 @@ apaga desde Home Assistant.
 
 ## Panel lateral de eventos
 
-Panel pequeño en el lateral izquierdo (sobre el plano) donde aparecen tarjetas **solas** mientras dura un evento. De
-momento solo hay uno:
+Panel pequeño en el lateral izquierdo (sobre el plano) donde aparecen tarjetas **solas**, cada una con el vídeo de la
+cámara afectada (fluido en escritorio; en las Shelly y el móvil, imagen cada 2 s). Hay dos motivos:
 
-- **Puerta del garaje abierta**: si se abre cualquiera de las dos puertas del garaje sale una tarjeta con la cámara
-  del garaje (vídeo fluido en escritorio; en las Shelly y el móvil, imagen cada 2 s) y cuánto tiempo lleva abierta.
-  Se queda mientras alguna puerta siga abierta. Con la **X** se cierra solo en ese dispositivo (no se guarda: si
-  recargas la página con la puerta aún abierta, vuelve a salir) y no reaparece hasta que las puertas se cierren y se
-  vuelva a abrir alguna.
+- **Puerta del garaje abierta**: si se abre cualquiera de las dos puertas sale la cámara del garaje, con cuánto tiempo
+  lleva abierta.
+- **Persona con la alarma puesta**: si la alarma está conectada (cualquier modo «armada», o saltando) y una cámara
+  exterior detecta a una persona, sale esa cámara con el borde en rojo. Pueden salir varias a la vez (máximo 3, las más
+  recientes). Sin alarma no sale nada.
 
-Los eventos se definen en `src/lib/side-events.ts` (`SideEventWatcher`) y se pintan con `src/widgets/side-panel.ts`.
+Al terminar el motivo (puertas cerradas, ya no se detecta a la persona) **el vídeo sigue 10 segundos más** y entonces
+la tarjeta se quita sola. Con la **X** se cierra solo en ese dispositivo (no se guarda: si recargas la página con el
+motivo aún activo, vuelve a salir) y no reaparece hasta que el evento termine del todo y se repita.
+
+Los eventos se definen en `src/lib/side-events.ts` (`SideEventWatcher`, `HOLD_MS` es la espera) y se pintan con
+`src/widgets/side-panel.ts`.
 
 ## Cámaras
 

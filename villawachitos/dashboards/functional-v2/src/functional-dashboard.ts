@@ -160,6 +160,7 @@ export class FunctionalDashboard extends LitElement {
   private alerts: PriorityAlert[] = [];
   private sideWatcher = new SideEventWatcher();
   private sideEvents: SideEvent[] = [];
+  private sideTimer = 0;
 
   private lastTouch = Date.now();
   private idleTimer = 0;
@@ -202,6 +203,7 @@ export class FunctionalDashboard extends LitElement {
     this.renderRoot.removeEventListener("mousedown", this.noFocusScroll, true);
     this.removeEventListener("open-cameras", this.onOpenCameras as EventListener);
     window.removeEventListener("resize", this.fit);
+    window.clearTimeout(this.sideTimer);
     this.fitTimers.forEach((t) => window.clearTimeout(t));
     this.mq?.removeEventListener("change", this.onMq);
     window.clearInterval(this.idleTimer);
@@ -478,7 +480,12 @@ export class FunctionalDashboard extends LitElement {
   protected willUpdate(): void {
     const theme = resolveTheme(this.themeMode, this.hass?.themes?.darkMode, this.lux?.update(this.hass));
     if (this.getAttribute("data-theme") !== theme) this.setAttribute("data-theme", theme);
-    this.sideEvents = this.sideWatcher.update(this.hass);
+    const now = Date.now();
+    this.sideEvents = this.sideWatcher.update(this.hass, now);
+    // Terminado el motivo, el vídeo sigue unos segundos: hay que reevaluar aunque HA no mande nada
+    window.clearTimeout(this.sideTimer);
+    const left = this.sideWatcher.nextExpiry(now);
+    if (left !== undefined) this.sideTimer = window.setTimeout(() => this.requestUpdate(), left + 100);
     this.alerts = this.config.priority_alerts === false ? [] : this.priority.update(this.hass);
   }
 

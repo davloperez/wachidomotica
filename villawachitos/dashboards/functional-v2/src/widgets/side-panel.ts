@@ -27,7 +27,7 @@ export class SidePanel extends LitElement {
     if (!this.events.length) return nothing;
     return html`${this.events.map(
       (e) =>
-        html`<section class="card" aria-label=${e.title}>
+        html`<section class="card ${e.tone ?? ""}" aria-label=${e.title}>
           <header>
             <div class="ttl">
               <b>${e.title}</b>
@@ -68,6 +68,9 @@ export class SidePanel extends LitElement {
         background: var(--glass);
         border: 2px solid var(--amber);
         animation: slide 250ms var(--ease) both;
+      }
+      .card.person {
+        border-color: var(--danger);
       }
       header {
         display: flex;
