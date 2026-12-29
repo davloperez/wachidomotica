@@ -7,6 +7,7 @@ import { shared } from "../styles/tokens";
 import { fmt, icon, num } from "../lib/ha";
 import { dailyTotals, hourlyMeans, type Point } from "../lib/data";
 import { ENERGY } from "../house/rooms";
+import { REFERENCIA, costeMes } from "../lib/tariff";
 import type { Bar } from "../charts/charts";
 import "../charts/charts";
 
@@ -227,6 +228,8 @@ export class SolarSheet extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private hours: Record<string, Point[]> = {};
   @state() private days: Record<string, Point[]> = {};
+  /** Lo comprado a la red cada día del mes natural en curso (para el coste estimado) */
+  @state() private monthImport: Point[] = [];
 
   protected willUpdate(changed: PropertyValues<this>): void {
     if (changed.has("hass") && !changed.get("hass") && this.hass) void this.load();
@@ -237,12 +240,14 @@ export class SolarSheet extends LitElement {
     if (!h) return;
     const s = ENERGY.sensors;
     try {
-      const [hours, days] = await Promise.all([
+      const [hours, days, month] = await Promise.all([
         hourlyMeans(h, [s.pv, s.load, s.soc, s.grid], 24),
         dailyTotals(h, [DAY.pv, DAY.load], DAYS_SHOWN),
+        dailyTotals(h, [DAY.import], new Date().getDate()),
       ]);
       this.hours = hours;
       this.days = days;
+      this.monthImport = month[DAY.import] ?? [];
     } catch (err) {
       console.warn("[functional-v2] resumen solar", err);
     }
@@ -286,6 +291,25 @@ export class SolarSheet extends LitElement {
     });
     const sum = (i: number) => bars.reduce((acc, b) => acc + b.values[i], 0);
     const best = bars.reduce((m, b) => Math.max(m, b.values[0]), 0);
+
+    // Coste del mes natural: lo comprado a la red hasta ayer (histórico) más lo de hoy (en directo)
+    const nowDate = new Date();
+    const monthKwh =
+      this.monthImport
+        .filter(([t]) => new Date(t).toDateString() !== nowDate.toDateString())
+        .reduce((acc, [, v]) => acc + v, 0) + (d(DAY.import) ?? 0);
+    const cost = costeMes(monthKwh, nowDate);
+    const diff = cost.gastado - cost.esperadoHoy;
+    const tol = Math.max(0.5, cost.esperadoHoy * 0.03);
+    const tone = diff > tol ? "var(--terracotta)" : diff < -tol ? "var(--sage)" : "var(--text)";
+    const verdict =
+      diff > tol
+        ? `${fmt(diff, 2)} € por encima`
+        : diff < -tol
+          ? `${fmt(-diff, 2)} € por debajo`
+          : "En línea con lo normal";
+    const eur = (n: number) => `${fmt(n, 2)} €`;
+    const month = nowDate.toLocaleDateString("es-ES", { month: "long" });
 
     const gridImport: Point[] = (this.hours[s.grid] ?? []).map(([t, v]) => [t, Math.max(0, -v)]);
 
@@ -371,6 +395,29 @@ export class SolarSheet extends LitElement {
               .height=${170}
               unit="kWh"
             ></fv2-bar-chart>
+          </div>
+
+          <div class="panel wide">
+            <div class="head">
+              <span class="sub">Coste de la luz · ${month}</span>
+              <span class="legend"
+                ><span style="color:${tone}"><b>${verdict}</b> que el ritmo de la última factura</span></span
+              >
+            </div>
+            <div class="stats">
+              ${this.stat("Gastado hasta hoy", eur(cost.gastado), `${fmt(cost.kwh, 1)} kWh de la red`, "var(--lilac)")}
+              ${this.stat("Estimado a fin de mes", eur(cost.estimadoMes), `${fmt(cost.kwhMesEstimado, 0)} kWh en ${cost.diasMes} días`, "var(--amber)")}
+              ${this.stat("Lo normal a fin de mes", eur(cost.referenciaMes), `${fmt(REFERENCIA.kwhDia, 1)} kWh/día, como en la factura`, "var(--sky)")}
+              ${this.stat("Lo normal hasta hoy", eur(cost.esperadoHoy), `ritmo actual ${fmt(cost.kwhDiaActual, 1)} kWh/día`)}
+              ${this.stat("Quedan por gastar", eur(Math.max(0, cost.estimadoMes - cost.gastado)), `${fmt(cost.diasMes - cost.dias, 1)} días`)}
+              ${this.stat("Desvío del mes", `${cost.estimadoMes > cost.referenciaMes ? "+" : ""}${fmt(cost.estimadoMes - cost.referenciaMes, 2)} €`, "estimado frente a lo normal", tone)}
+            </div>
+            <span class="muted note"
+              >Mes natural, con la tarifa de Repsol e impuestos incluidos. Solo cuenta la energía comprada a
+              la red (lo que genera y almacena la instalación no se cobra). La previsión sigue tu ritmo de
+              consumo del mes; «lo normal» es el de la última factura (${REFERENCIA.periodo}:
+              ${fmt(REFERENCIA.factura, 2)} €).</span
+            >
           </div>
 
           <div class="panel">

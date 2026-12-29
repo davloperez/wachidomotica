@@ -662,7 +662,8 @@ function mockWS(msg: Record<string, unknown>, states: Record<string, HassEntity>
         const hour = new Date(t).getHours();
         const sun = Math.max(0, Math.sin(((hour - 7) / 12) * Math.PI));
         let v: number;
-        if (day) v = id.includes("pv") ? 18 + Math.random() * 10 : 9 + Math.random() * 6;
+        if (day && id.includes("grid_import")) v = 2 + Math.random() * 12;
+        else if (day) v = id.includes("pv") ? 18 + Math.random() * 10 : 9 + Math.random() * 6;
         else if (id.includes("state_of_charge")) v = 40 + 45 * sun + i * 0.3;
         else if (id.includes("grid_power"))
           v = sun > 0.2 ? 1.2 * sun : -(0.3 + 0.5 * Math.abs(Math.sin(i / 2)));
