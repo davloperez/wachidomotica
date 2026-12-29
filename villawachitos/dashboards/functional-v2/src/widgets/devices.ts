@@ -26,7 +26,7 @@ import {
   mdiPowerPlugOutline,
   mdiPrinterOutline,
   mdiPump,
-  mdiRobot,
+  mdiSubmarine,
   mdiRobotVacuum,
   mdiFan,
   mdiFlower,
@@ -83,7 +83,7 @@ const DEVICE_ICONS: Record<DeviceDef["type"], string> = {
   hvac: mdiAirConditioner,
   tv: mdiTelevision,
   vacuum: mdiRobotVacuum,
-  poolrobot: mdiRobot,
+  poolrobot: mdiSubmarine,
   fridge: mdiFridgeOutline,
   printer: mdiPrinterOutline,
   dishwasher: mdiDishwasher,
@@ -519,7 +519,7 @@ export class DeviceCard extends LitElement {
             ${
               cleaning
                 ? html`<div class="poolviz" aria-hidden="true">
-                    <div class="run"><span class="bot">${icon(mdiRobot)}</span></div>
+                    <div class="run"><span class="bot">${icon(mdiSubmarine)}</span></div>
                   </div>`
                 : nothing
             }
