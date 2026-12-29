@@ -43,12 +43,9 @@ binary_sensor:
         pulldown: true
     id: boton_4_jung_cocina
     name: "Botón 4 Jung Cocina"
-    filters:
-      - delayed_on: 20ms
-      - delayed_off: 20ms
-    on_click:
-      then:
-        - switch.toggle: relay_light_isla_cocina
+    filters: !include antirrebote.yaml
+    on_press:
+      - switch.toggle: relay_light_isla_cocina
   - platform: gpio
     pin:
       number: GPIO25
@@ -57,9 +54,6 @@ binary_sensor:
         pulldown: true
     id: boton_5_jung_cocina
     name: "Botón 5 Jung Cocina"
-    filters:
-      - delayed_on: 20ms
-      - delayed_off: 20ms
-    on_click:
-      then:
-        - switch.toggle: relay_light_techo_cocina
+    filters: !include antirrebote.yaml
+    on_press:
+      - switch.toggle: relay_light_techo_cocina

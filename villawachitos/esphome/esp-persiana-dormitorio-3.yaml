@@ -51,5 +51,6 @@ binary_sensor:
         pulldown: true
     id: button_4
     name: "Button 4"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_mesita

@@ -68,6 +68,7 @@ binary_sensor:
         pulldown: true
     id: button_entrada_2
     name: "Botón entrada 2"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_luz_techo_entrada
 
@@ -79,6 +80,7 @@ binary_sensor:
         pulldown: true
     id: button_lavadero_1
     name: "Botón lavadero 1"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_luz_techo_lavadero
   - platform: gpio
@@ -89,6 +91,7 @@ binary_sensor:
         pulldown: true
     id: button_lavadero_2
     name: "Botón lavadero 2"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_luz_exterior_lavadero
   - platform: gpio
@@ -99,6 +102,7 @@ binary_sensor:
         pulldown: true
     id: button_lavadero_3
     name: "Botón lavadero 3"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_luz_exterior_barbacoa
   - platform: gpio
@@ -109,5 +113,6 @@ binary_sensor:
         pulldown: true
     id: button_entrada_1
     name: "Botón entrada 1"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_luz_cuadro_entrada

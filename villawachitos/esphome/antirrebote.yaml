@@ -1,0 +1,5 @@
+# Filtros de los botones que conmutan un relé directamente (on_press → switch.toggle).
+# Evitan que una pulsación accidental doble o triple encienda y apague la luz.
+# Uso: filters: !include antirrebote.yaml
+- delayed_on: 30ms # ignora chispazos y ruido
+- delayed_off: 400ms # solo da por soltado el botón tras 400 ms sin tocarlo

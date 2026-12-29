@@ -54,6 +54,7 @@ binary_sensor:
         pulldown: true
     id: boton_1_jung_bano_1
     name: "Botón 1 Jung Baño 1"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_techo_bano_1
 
@@ -65,6 +66,7 @@ binary_sensor:
         pulldown: true
     id: boton_2_jung_bano_1
     name: "Botón 2 Jung Baño 1"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_espejo_bano_1
 
@@ -76,6 +78,7 @@ binary_sensor:
         pulldown: true
     id: boton_3_jung_bano_1
     name: "Botón 3 Jung Baño 1"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_hornacina_bano_1
 
@@ -87,5 +90,6 @@ binary_sensor:
         pulldown: true
     id: boton_4_jung_bano_1
     name: "Botón 4 Jung Baño 1"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_toallero_bano_1

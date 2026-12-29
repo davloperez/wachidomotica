@@ -8,6 +8,7 @@ Firmware de los ESP32 de la casa. Cada `esp-*.yaml` marcado con `# @esphome-devi
 | `persiana-base.yaml` | Persiana `time_based`: relés, posición guardada, receptor ESP-NOW y scripts de los botones |
 | `persiana-oficina-base.yaml`, `persiana-dormitorio-base.yaml` | Luces y botones compartidos de esas persianas |
 | `espnow_recv.h` / `espnow_includes.h` | Código C del receptor (persianas) y emisor (`controller.yaml`) ESP-NOW |
+| `antirrebote.yaml` | Filtros de los botones que conmutan un relé directamente (ver abajo) |
 | `botones.yaml` | **Fuente de la verdad** de qué botón Jung maneja qué luz regulable (ver abajo) |
 | `generar_botones.py` → `generado/` | Genera, desde `botones.yaml`, el paquete de botones de cada dispositivo. No editar `generado/` a mano |
 | `controller.yaml` | Mando ESP-NOW con pantalla OLED que manda subir/bajar a las persianas (`device_id` 0–7) |
@@ -40,6 +41,12 @@ PATH="$PWD/venv/bin:$PATH" ./run_all.sh compile
 ```bash
 PATH="$PWD/venv/bin:$PATH" ./run_all.sh upload
 ```
+
+## Botones de relé directo
+
+Los botones que encienden o apagan un relé en el propio ESP32, sin pasar por Home Assistant, actúan al pulsar y
+usan los filtros de `antirrebote.yaml`: una pulsación accidental doble o triple cuenta como una sola. Para
+encender y apagar a propósito hay que soltar el botón al menos 0,4 s entre pulsaciones.
 
 ## Botones de luces regulables
 

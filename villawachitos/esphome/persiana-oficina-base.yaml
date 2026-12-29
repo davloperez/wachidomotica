@@ -41,6 +41,7 @@ binary_sensor:
         pulldown: true
     id: button_2
     name: "Button 2"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light
 

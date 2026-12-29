@@ -99,6 +99,7 @@ binary_sensor:
         pulldown: true
     id: boton_1_jung_pasillo_salon
     name: "Botón 1 jung pasillo salón"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_luz_aplique_pasillo_salon
 
@@ -110,6 +111,7 @@ binary_sensor:
         pulldown: true
     id: boton_3_jung_pasillo_salon
     name: "Botón 3 jung pasillo salón"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_luz_pasillo_salon
 
@@ -121,6 +123,7 @@ binary_sensor:
         pulldown: true
     id: boton_5_jung_pasillo_salon
     name: "Botón 5 jung pasillo salón"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_luz_techo_salon
 

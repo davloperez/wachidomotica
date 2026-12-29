@@ -93,6 +93,7 @@ binary_sensor:
         pulldown: true
     id: boton_1_jung_bano_2
     name: "Botón 1 Jung Baño 2"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_techo_bano_2
 
@@ -104,6 +105,7 @@ binary_sensor:
         pulldown: true
     id: boton_2_jung_bano_2
     name: "Botón 2 Jung Baño 2"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_espejo_bano_2
 
@@ -115,6 +117,7 @@ binary_sensor:
         pulldown: true
     id: boton_3_jung_bano_2
     name: "Botón 3 Jung Baño 2"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_hornacina_bano_2
 
@@ -126,6 +129,7 @@ binary_sensor:
         pulldown: true
     id: boton_4_jung_bano_2
     name: "Botón 4 Jung Baño 2"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_toallero_bano_2
 
@@ -137,6 +141,7 @@ binary_sensor:
         pulldown: true
     id: boton_1_jung_este_pasillo
     name: "Botón 1 Jung Este Pasillo"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_techo_pasillo
 
@@ -148,6 +153,7 @@ binary_sensor:
         pulldown: true
     id: boton_2_jung_este_pasillo
     name: "Botón 2 Jung Este Pasillo"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_aplique_pasillo
   - platform: gpio
@@ -158,6 +164,7 @@ binary_sensor:
         pulldown: true
     id: boton_1_jung_oeste_pasillo
     name: "Botón 1 Jung Oeste Pasillo"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_techo_pasillo
 
@@ -169,5 +176,6 @@ binary_sensor:
         pulldown: true
     id: boton_2_jung_oeste_pasillo
     name: "Botón 2 Jung Oeste Pasillo"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_aplique_pasillo

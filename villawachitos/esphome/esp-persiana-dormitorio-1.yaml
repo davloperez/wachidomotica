@@ -132,6 +132,7 @@ binary_sensor:
         pulldown: true
     id: boton_6_jung_dormitorio_1
     name: "Botón 6 Jung Dormitorio 1"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_techo_vestidor
 
@@ -143,5 +144,6 @@ binary_sensor:
         pulldown: true
     id: boton_8_jung_dormitorio_1
     name: "Botón 8 Jung Dormitorio 1"
+    filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_techo_dormitorio_1
