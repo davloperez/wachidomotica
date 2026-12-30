@@ -179,3 +179,51 @@ binary_sensor:
     filters: !include antirrebote.yaml
     on_press:
       - switch.toggle: relay_light_aplique_pasillo
+
+  # Botones 5-8 (Jung): de momento solo se comprueba que llega la pulsación (sin acciones).
+  # GPIO4: pulldown interno. GPIO34, GPIO35 y GPIO39 son solo entrada y no tienen pulldown
+  # interno: llevan una resistencia externa a GND.
+  - platform: gpio
+    pin:
+      number: GPIO4
+      mode:
+        input: true
+        pulldown: true
+    id: boton_5_jung_bano_2
+    name: "Botón 5 Jung Baño 2"
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
+
+  - platform: gpio
+    pin:
+      number: GPIO34
+      mode:
+        input: true
+    id: boton_6_jung_bano_2
+    name: "Botón 6 Jung Baño 2"
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
+
+  - platform: gpio
+    pin:
+      number: GPIO35
+      mode:
+        input: true
+    id: boton_7_jung_bano_2
+    name: "Botón 7 Jung Baño 2"
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
+
+  - platform: gpio
+    pin:
+      number: GPIO39
+      mode:
+        input: true
+    id: boton_8_jung_bano_2
+    name: "Botón 8 Jung Baño 2"
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
