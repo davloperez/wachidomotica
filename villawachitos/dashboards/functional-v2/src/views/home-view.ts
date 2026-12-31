@@ -266,6 +266,10 @@ export class HomeView extends LitElement {
             <span class="kpi soft">${fmt(used, 1)}<small>kWh</small></span
             ><span class="muted lbl">consumidos</span>
           </div>
+          <div>
+            <span class="kpi soft">${fmt(imported, 1)}<small>kWh</small></span
+            ><span class="muted lbl">de la red</span>
+          </div>
         </div>
         <fv2-bar-chart .bars=${bars} .colors=${["var(--amber)", "var(--sky)"]} .height=${104}></fv2-bar-chart>
         <div class="legend">
