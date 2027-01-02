@@ -268,7 +268,7 @@ Ocupan toda la pantalla (fondo opaco) por encima de cualquier vista hasta que se
 - **Llaman a la puerta** (portero Fermax DuoX): salta cuando cambia `event.jardin_norte_portero_automatico_exterior_duox_doorbell`
   (o `binary_sensor.…_duox_doorbell_zero` se pone a `on`). Botones **Abrir puerta** (pide un segundo toque; llama a
   `lock.unlock` sobre `lock.jardin_norte_portero_automatico_exterior_duox_zero` y se cierra sola al abrir) y
-  **Descartar**. Si nadie la toca, desaparece al abrir la puerta (también desde el móvil) o a los 30 segundos. Muestra el vídeo en directo del portero (sin audio ni micrófono por ahora; ver «Portero» en Cámaras).
+  **Descartar**. Si nadie la toca, desaparece al abrir la puerta (también desde el móvil) o a los 30 segundos. Muestra la **foto de la llamada** (la que guarda Fermax, se consulta cada 3 s hasta que llega la de esta llamada) y no el vídeo, porque Fermax solo admite 8 dispositivos con vídeo a la vez y cada panel con el directo abierto le quitaría el hueco al móvil. Un botón **Ver en directo** abre el vídeo solo si alguien lo pide (sin audio ni micrófono; ver «Portero» en Cámaras).
 - **Humo en la cocina** (`binary_sensor.sensor_humo_smoke`): mientras el detector detecte humo; va la primera si hay
   varias alertas. Botones **Silenciar la alarma** (interruptor `switch.sensor_humo_silence` del propio detector),
   **Ver en el plano** (lleva a la cocina) y **Descartar**. Descartada, no vuelve hasta que se despeje y detecte

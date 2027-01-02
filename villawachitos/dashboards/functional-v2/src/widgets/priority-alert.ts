@@ -8,6 +8,7 @@ import {
   mdiMapMarkerOutline,
   mdiPause,
   mdiSmokeDetectorVariantAlert,
+  mdiVideoOutline,
   mdiVolumeOff,
   mdiWaterAlert,
 } from "@mdi/js";
@@ -15,6 +16,7 @@ import type { HomeAssistant } from "../types";
 import { shared } from "../styles/tokens";
 import { call, icon, st } from "../lib/ha";
 import "./duox-live";
+import { lastCallPhotoInfo } from "../lib/duox";
 import { DOORBELL, LEAK_PLACES, SMOKE, VACUUM_LEAK, type PriorityAlert } from "../lib/priority";
 
 const hhmm = (t: number) => new Date(t).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
@@ -29,6 +31,12 @@ export class PriorityAlerts extends LitElement {
   @property({ attribute: false }) alerts: PriorityAlert[] = [];
   @state() private armed = false;
   @state() private opening?: "sent" | "open" | "error";
+  /** Foto de la llamada (sin gastar un hueco de vídeo de Fermax) y si se ha pedido el directo */
+  @state() private photo?: string;
+  @state() private live = false;
+  private photoTimer = 0;
+  private photoBase?: string;
+  private photoKey?: string;
   private armTimer = 0;
   private doneTimer = 0;
 
@@ -36,6 +44,48 @@ export class PriorityAlerts extends LitElement {
     super.disconnectedCallback();
     window.clearTimeout(this.armTimer);
     window.clearTimeout(this.doneTimer);
+    this.stopPhotos();
+  }
+
+  protected updated(): void {
+    const bell = this.alerts.find((a) => a.kind === "doorbell");
+    if (bell && this.photoKey !== bell.key) this.startPhotos(bell.key);
+    else if (!bell && this.photoKey) this.stopPhotos();
+  }
+
+  private stopPhotos(): void {
+    window.clearInterval(this.photoTimer);
+    this.photoKey = this.photoBase = this.photo = undefined;
+    this.live = false;
+  }
+
+  /**
+   * Fermax solo deja 8 dispositivos con vídeo a la vez, y cada panel que abriera el directo se comería uno
+   * (y el móvil se quedaría sin poder ver la cámara). Aquí se lee la foto que Fermax guarda de la llamada:
+   * es un dato, no una sesión. Se pregunta cada 3 s hasta que llega la de esta llamada (distinta de la anterior).
+   */
+  private startPhotos(key: string): void {
+    this.stopPhotos();
+    this.photoKey = key;
+    const hass = this.hass;
+    if (!hass) return;
+    let tries = 0;
+    let first = true;
+    const tick = async () => {
+      const info = await lastCallPhotoInfo(hass);
+      if (this.photoKey !== key) return;
+      if (first) {
+        first = false;
+        this.photoBase = info?.id;
+        if (info) this.photo = info.url; // mientras llega la nueva, la última foto guardada
+      } else if (info && info.id !== this.photoBase) {
+        this.photo = info.url;
+        window.clearInterval(this.photoTimer);
+      }
+      if (++tries >= 20) window.clearInterval(this.photoTimer);
+    };
+    void tick();
+    this.photoTimer = window.setInterval(() => void tick(), 3000);
   }
 
   private dismiss(a: PriorityAlert): void {
@@ -99,7 +149,20 @@ export class PriorityAlerts extends LitElement {
         <p>Portero de la calle · ${hhmm(a.since)}</p>
       </div>
       <div class="video">
-        <fv2-duox-live .hass=${this.hass} .canTalk=${false} .fit=${"cover"}></fv2-duox-live>
+        ${
+          this.live
+            ? html`<fv2-duox-live .hass=${this.hass} .canTalk=${false} .fit=${"cover"}></fv2-duox-live>`
+            : html`<div class="photo">
+                ${
+                  this.photo
+                    ? html`<img src=${this.photo} alt="Quién llama" draggable="false" />`
+                    : html`<span>Esperando la foto…</span>`
+                }
+                <button class="btn" @click=${() => (this.live = true)}>
+                  ${icon(mdiVideoOutline)} Ver en directo
+                </button>
+              </div>`
+        }
       </div>
       <div class="actions">
         <button
@@ -257,6 +320,27 @@ export class PriorityAlerts extends LitElement {
         width: 100%;
         border-radius: var(--radius-sm);
         overflow: hidden;
+      }
+      .photo {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        background: #000;
+        display: grid;
+        place-content: center;
+        color: #d0d0d0;
+        font-size: var(--fs-label);
+      }
+      .photo img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .photo .btn {
+        position: absolute;
+        left: 8px;
+        bottom: 8px;
       }
       .big svg {
         width: 58px;

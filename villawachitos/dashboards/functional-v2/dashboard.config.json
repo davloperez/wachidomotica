@@ -19,7 +19,7 @@
     "binary_sensor.sensor_agua_dreame_water_leak": [1.05, -0.42],
     "binary_sensor.sensor_agua_lavadero_water_leak": [-7.44, 0.51],
     "binary_sensor.sensor_agua_osmosis_water_leak": [-6.58, 2.17],
-    "binary_sensor.sensor_humo_smoke": [-4.03, 0.6],
+    "binary_sensor.sensor_humo_smoke": [-5.16, 4],
     "binary_sensor.sensor_puerta_exterior_lavadero_contact": [-7.88, -0.89],
     "cover.persiana_oficina_2_persiana": [-0.19, -5.74],
     "cover.persiana_salon_1_persiana": [-4.36, 4.5],

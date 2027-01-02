@@ -271,8 +271,14 @@ const FRESH_MS = 60_000;
 let cached: { at: number; url: string } | undefined;
 let inflight: Promise<string | undefined> | undefined;
 
-/** Última foto guardada en el historial de llamadas de Fermax (la de la última persona que llamó) */
-export async function lastCallPhoto(hass: HomeAssistant): Promise<string | undefined> {
+/**
+ * Última foto guardada en el historial de llamadas de Fermax (la de la última persona que llamó).
+ * Solo lee datos ya guardados: NO abre ninguna sesión de vídeo, así que no gasta uno de los 8 dispositivos
+ * simultáneos que permite Fermax. `id` cambia con cada llamada.
+ */
+export async function lastCallPhotoInfo(
+  hass: HomeAssistant,
+): Promise<{ id: string; url: string } | undefined> {
   try {
     const history = await hass.callWS<{ photoId?: string }[]>({
       type: "duox/call_history",
@@ -285,10 +291,14 @@ export async function lastCallPhoto(hass: HomeAssistant): Promise<string | undef
       entry_id: ENTRY_ID,
       photo_id: photoId,
     });
-    return res.image_b64 ? `data:image/jpeg;base64,${res.image_b64}` : undefined;
+    return res.image_b64 ? { id: photoId, url: `data:image/jpeg;base64,${res.image_b64}` } : undefined;
   } catch {
     return undefined;
   }
+}
+
+export async function lastCallPhoto(hass: HomeAssistant): Promise<string | undefined> {
+  return (await lastCallPhotoInfo(hass))?.url;
 }
 
 async function grabFrame(hass: HomeAssistant): Promise<string> {
